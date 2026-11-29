@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Create a read-only three-way template upgrade plan."""
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+from validate_template_manifest import validate_manifest
+
+SOURCE_PACKAGE = "cn/orzmc/template"
+
+def version_tuple(value: str) -> tuple[int, int, int]:
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", value)
+    if not match:
+        raise ValueError(f"unsupported template version: {value}")
+    return tuple(int(part) for part in match.groups())
+
+def load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+def expand_managed(root: Path, patterns: list[str]) -> set[str]:
+    result: set[str] = set()
+    for pattern in patterns:
+        for path in root.glob(pattern):
+            if path.is_file() and not path.is_symlink():
+                result.add(path.relative_to(root).as_posix())
+    return result
+
+def map_to_project_path(source_path: str, package_path: str) -> str:
+    return source_path.replace(SOURCE_PACKAGE, package_path)
+
+def protected_path(path: str, patterns: list[str]) -> bool:
+    return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
+
+def normalize_project_bytes(content: bytes, project_info: dict) -> bytes:
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError:
+        return content
+
+    replacements = [
+        (project_info.get("package_name", ""), "cn.orzmc.template"),
+        (project_info.get("package_path", ""), SOURCE_PACKAGE),
+        (project_info.get("plugin_name", ""), "OrzMCPluginTemplate"),
+        (project_info.get("project_slug", ""), "orzmc-plugin-template"),
+        (project_info.get("permission_prefix", ""), "orzmc.template"),
+        (f'Commands.literal("{project_info.get("command_name", "")}")', 'Commands.literal("template")'),
+        (f'/{project_info.get("command_name", "")}', "/template"),
+        (
+            f'description: {json.dumps(project_info.get("description", ""), ensure_ascii=False)}',
+            'description: "A reusable Paper plugin template"',
+        ),
+        (project_info.get("description", ""), "Reusable Agent-friendly Paper plugin template."),
+        (project_info.get("author", ""), "OrzMC contributors"),
+    ]
+    for current, original in replacements:
+        if current and current != original:
+            text = text.replace(current, original)
+    return text.encode("utf-8")
+
+def digest(path: Path, project_info: dict | None = None) -> str | None:
+    if not path.is_file() or path.is_symlink():
+        return None
+    content = path.read_bytes()
+    if project_info is not None:
+        content = normalize_project_bytes(content, project_info)
+    return hashlib.sha256(content).hexdigest()
+
+def classify(base_hash: str | None, target_hash: str | None, project_hash: str | None) -> str:
+    if base_hash is None and target_hash is None:
+        return "unchanged"
+    if base_hash is None:
+        if project_hash is None:
+            return "add"
+        if project_hash == target_hash:
+            return "already_current"
+        return "conflict"
+    if target_hash is None:
+        if project_hash is None:
+            return "already_absent"
+        if project_hash == base_hash:
+            return "delete_candidate"
+        return "conflict"
+    if base_hash == target_hash:
+        if project_hash is None:
+            return "user_deleted"
+        if project_hash == target_hash:
+            return "unchanged"
+        return "user_modified"
+    if project_hash == target_hash:
+        return "already_current"
+    if project_hash == base_hash:
+        return "update"
+    if project_hash is None:
+        return "conflict"
+    return "conflict"
+
+def build_plan(base_root: Path, target_root: Path, project_root: Path) -> dict:
+    base_manifest_path = base_root / "template-manifest.json"
+    target_manifest_path = target_root / "template-manifest.json"
+    project_manifest_path = project_root / "template-manifest.json"
+    base_manifest = validate_manifest(base_manifest_path)
+    target_manifest = validate_manifest(target_manifest_path)
+    project_manifest = validate_manifest(project_manifest_path)
+    project_info = load_json(project_root / "project-info.json")
+
+    base_template = base_manifest["template"]
+    target_template = target_manifest["template"]
+    project_template = project_manifest["template"]
+    if not (base_template["id"] == target_template["id"] == project_template["id"]):
+        raise ValueError("base, target and project template IDs must match")
+    if project_template["version"] != base_template["version"]:
+        raise ValueError(
+            "project installed template version must match base template version "
+            f"({project_template['version']} != {base_template['version']})"
+        )
+    if version_tuple(target_template["version"]) <= version_tuple(base_template["version"]):
+        raise ValueError("target template version must be newer than base")
+
+    package_name = project_info.get("package_name", "")
+    package_path = project_info.get("package_path", "")
+    if not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", package_name):
+        raise ValueError("project-info.json has an invalid package_name")
+    if package_path != package_name.replace(".", "/"):
+        raise ValueError("project-info.json package_path does not match package_name")
+
+    base_policy = base_manifest["upgrade_policy"]
+    target_policy = target_manifest["upgrade_policy"]
+    patterns = set(base_policy["managed_paths"]) | set(target_policy["managed_paths"])
+    protected = (
+        list(base_policy["protected_paths"])
+        + list(target_policy["protected_paths"])
+        + list(project_manifest["upgrade_policy"]["protected_paths"])
+    )
+    base_paths = expand_managed(base_root, list(base_policy["managed_paths"]))
+    target_paths = expand_managed(target_root, list(target_policy["managed_paths"]))
+    source_paths = base_paths | target_paths
+
+    entries = []
+    for source_path in sorted(source_paths):
+        project_path = map_to_project_path(source_path, package_path)
+        if protected_path(source_path, protected) or protected_path(project_path, protected):
+            entries.append({"path": project_path, "source_path": source_path, "status": "protected"})
+            continue
+
+        base_hash = digest(base_root / source_path)
+        target_hash = digest(target_root / source_path)
+        project_hash = digest(project_root / project_path, project_info)
+        status = classify(base_hash, target_hash, project_hash)
+        entries.append({
+            "path": project_path,
+            "source_path": source_path,
+            "status": status,
+            "base_sha256": base_hash,
+            "target_sha256": target_hash,
+            "project_sha256_normalized": project_hash,
+        })
+
+    counts: dict[str, int] = {}
+    for entry in entries:
+        counts[entry["status"]] = counts.get(entry["status"], 0) + 1
+    return {
+        "template_id": target_template["id"],
+        "from_version": base_template["version"],
+        "to_version": target_template["version"],
+        "mode": "read-only",
+        "writes_performed": False,
+        "managed_patterns_considered": len(patterns),
+        "entries": entries,
+        "summary": counts,
+        "automatic_apply_allowed": False,
+    }
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base-template", type=Path, required=True)
+    parser.add_argument("--target-template", type=Path, required=True)
+    parser.add_argument("--project", type=Path, default=Path.cwd())
+    parser.add_argument("--format", choices=["text", "json"], default="text")
+    args = parser.parse_args(argv)
+    try:
+        result = build_plan(
+            args.base_template.resolve(strict=True),
+            args.target_template.resolve(strict=True),
+            args.project.resolve(strict=True),
+        )
+        if args.format == "json":
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"Read-only template plan: {result['template_id']} "
+                f"{result['from_version']} -> {result['to_version']}"
+            )
+            print("No files were written. Automatic apply is disabled.")
+            for status, count in sorted(result["summary"].items()):
+                print(f"{status}: {count}")
+            for entry in result["entries"]:
+                print(f"{entry['status']:>16}  {entry['path']}")
+        return 0
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"template upgrade planner: error: {exc}", file=sys.stderr)
+        return 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())
