@@ -43,7 +43,7 @@ class InitializerTests(unittest.TestCase):
         descriptor = root / "plugin-paper/src/main/resources"
         descriptor.mkdir(parents=True)
         (descriptor / "plugin.yml").write_text(
-            'name: OrzMCPluginTemplate\nversion = "0.1.0-SNAPSHOT"\ndescription: A reusable Paper plugin template\n', encoding="utf-8"
+            'name: OrzMCPluginTemplate\nversion = "0.1.0-SNAPSHOT"\ndescription: "A reusable Paper plugin template"\n', encoding="utf-8"
         )
 
     def test_slug_normalization(self):
@@ -85,7 +85,7 @@ class InitializerTests(unittest.TestCase):
             self.assertIn('version = "1.2.3"', (output / "build.gradle.kts").read_text())
             descriptor = (output / "plugin-paper/src/main/resources/plugin.yml").read_text()
             self.assertIn('name: ExamplePlugin', descriptor)
-            self.assertIn('description: Example plugin description.', descriptor)
+            self.assertIn('description: "Example plugin description."', descriptor)
 
     def test_existing_output_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as temp:
