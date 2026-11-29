@@ -59,7 +59,7 @@ Record exact Folia build, Java vendor/version, OS, artifact SHA-256, smoke repor
 - Observed checks: help probe, plugin enabled, `/template`, `/template reload`, clean shutdown; process exit code 0.
 - Paper in the same CI run: Paper 26.3 STABLE build 263; same command/reload/shutdown checks passed; process exit code 0.
 
-This is the initial server smoke only. It does not complete the player EntityScheduler, RegionScheduler, cross-region movement, entity-retirement, or full Folia thread-safety matrix. The real plugin descriptor must remain without `folia-supported: true` until those gates pass.
+This paragraph records the initial console-only smoke run. Subsequent live scheduler harness evidence below now covers global/region/entity/async scheduling, entity retirement and cross-region EntityScheduler continuity. Player/command-block sender-context checks and final real-descriptor validation remain open.
 
 
 ## Live scheduler harness evidence
@@ -72,7 +72,7 @@ This is the initial server smoke only. It does not complete the player EntitySch
 - Template test artifact: `folia_test_metadata_injected: true`; the production artifact remains unchanged and the actual plugin descriptor still does not declare Folia support.
 - Shutdown: clean server shutdown and process exit code 0.
 
-Remaining live acceptance gaps are sender-specific: a player command's response through EntityScheduler, a command-block sender's response through RegionScheduler, and entity task continuity while a player/entity moves across regions. These require an interactive player or equivalent controlled runtime test.
+Remaining live acceptance gaps are sender-specific: a player command's response through EntityScheduler and a command-block sender's response through RegionScheduler. These require an interactive player or equivalent controlled runtime test.
 
 
 ## Cross-region scheduler evidence (latest)
