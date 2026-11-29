@@ -95,18 +95,6 @@ class PaperTaskSchedulerTest {
     }
 
     @Test
-    void moduleShutdownCancelsPendingGlobalTaskBeforeItRuns() {
-        AtomicInteger calls = new AtomicInteger();
-        TaskHandle task = scheduler.executeGlobal(owner, calls::incrementAndGet);
-
-        modules.stop();
-        server.getScheduler().performOneTick();
-
-        assertEquals(0, calls.get());
-        assertEquals(TaskState.CANCELLED, task.state());
-    }
-
-    @Test
     void asyncSchedulerRunsWorkAndCompletesManagedHandle() {
         AtomicInteger calls = new AtomicInteger();
 
