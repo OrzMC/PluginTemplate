@@ -105,8 +105,12 @@ def resolve_checkout(workspace_root: Path, relative: str) -> tuple[Path, str | N
         if candidate.is_symlink():
             return candidate, "checkout path contains a symbolic link"
     resolved = candidate.resolve(strict=False)
+    # Compare against the resolved workspace root: an ancestor such as /var (macOS),
+    # /tmp -> /private/tmp, or a symlinked home directory would otherwise be read as
+    # "escapes workspace root" even though the checkout itself is safe.
+    resolved_root = workspace_root.resolve(strict=False)
     try:
-        resolved.relative_to(workspace_root)
+        resolved.relative_to(resolved_root)
     except ValueError:
         return resolved, "checkout path escapes workspace root"
     return resolved, None
