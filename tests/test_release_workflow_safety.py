@@ -22,6 +22,8 @@ class MarketplaceReleaseSafetyTest(unittest.TestCase):
     def test_only_tag_pushes_publish_marketplace_versions(self):
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
         self.assertIn('tags:\n      - "v*"', workflow)
+        self.assertIn("Only stable semantic-version tags may publish to marketplaces.", workflow)
+        self.assertIn('[[ "$version" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || {', workflow)
         self.assertIn("if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')", workflow)
         self.assertIn(":plugin-paper:publishPluginPublicationToHangar", workflow)
         self.assertIn(":plugin-paper:modrinth", workflow)
