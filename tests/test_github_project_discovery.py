@@ -90,6 +90,15 @@ class GitHubProjectDiscoveryTests(unittest.TestCase):
         self.assertIsNone(item["provenance"])
         self.assertIsNone(item["project_id"])
 
+    def test_template_source_repository_is_not_discovered_as_generated_project(self):
+        repo = self.repository("OrzMC/PluginTemplate")
+        def api(endpoint, paginate=False):
+            if paginate:
+                return [[repo]]
+            return contents(TEMPLATE)
+        report = discover_projects("OrzMC", "public", self.registry(), api=api)
+        self.assertEqual(report["projects"], [])
+
     def test_non_matching_template_is_skipped(self):
         repo = self.repository()
         other = {"schema_version": 1, "template": dict(TEMPLATE["template"], id="org.example.other")}
