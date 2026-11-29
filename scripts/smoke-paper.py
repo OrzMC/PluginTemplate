@@ -14,6 +14,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -151,6 +152,27 @@ def tail(path: Path, count: int = 100) -> str:
     return "\n".join(lines[-count:])
 
 
+def prepare_folia_test_jar(source_jar: Path, destination: Path) -> bool:
+    """Add Folia's required descriptor flag to a disposable test copy only."""
+    changed = False
+    found_descriptor = False
+    with zipfile.ZipFile(source_jar, "r") as source, zipfile.ZipFile(destination, "w") as output:
+        for entry in source.infolist():
+            data = source.read(entry.filename)
+            if entry.filename == "plugin.yml":
+                found_descriptor = True
+                descriptor = data.decode("utf-8")
+                if "folia-supported:" not in descriptor:
+                    descriptor = descriptor.rstrip() + "\nfolia-supported: true\n"
+                    data = descriptor.encode("utf-8")
+                    changed = True
+            output.writestr(entry, data)
+    if not found_descriptor:
+        destination.unlink(missing_ok=True)
+        raise RuntimeError("Plugin JAR does not contain plugin.yml")
+    return changed
+
+
 def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
     work_dir = args.work_dir.resolve()
     if work_dir.exists():
@@ -165,6 +187,12 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
     plugin_jar = args.plugin_jar.resolve()
     if not plugin_jar.is_file():
         raise FileNotFoundError(f"Plugin artifact not found: {plugin_jar}")
+
+    folia_test_metadata_injected = False
+    if PROJECT == "folia":
+        test_copy = work_dir / "folia-test-plugin.jar"
+        folia_test_metadata_injected = prepare_folia_test_jar(plugin_jar, test_copy)
+        plugin_jar = test_copy
 
     plugin_sha256 = sha256_file(plugin_jar)
     paper = download_paper(args.paper_version, args.paper_build, args.paper_sha256, paper_jar)
@@ -203,7 +231,12 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
         "status": "running",
         "server": {"project": PROJECT, **paper},
         "paper_help_probe": paper_help,
-        "plugin": {"file": plugin_jar.name, "sha256": plugin_sha256},
+        "plugin": {
+            "file": plugin_jar.name,
+            "sha256": plugin_sha256,
+            "folia_test_metadata_injected": folia_test_metadata_injected,
+            "source_artifact": str(args.plugin_jar.resolve()),
+        },
         "runtime": {
             "java_version": subprocess.run(["java", "-version"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False).stderr.strip(),
             "launch_command": ["java", "-Xms512M", "-Xmx1G", "-jar", str(paper_jar), "--nogui"],
