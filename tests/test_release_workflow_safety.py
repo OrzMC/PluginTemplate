@@ -39,6 +39,7 @@ class MarketplaceReleaseSafetyTest(unittest.TestCase):
         ci_workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertIn('grep -F "publishPluginPublicationToHangar"', ci_workflow)
         self.assertIn('grep -F "modrinth"', ci_workflow)
+        self.assertIn("scripts/validate_marketplace_config.py", ci_workflow)
 
     def test_marketplace_config_validator_fails_closed_without_credentials(self):
         script = ROOT / "scripts/validate_marketplace_config.py"
