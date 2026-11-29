@@ -35,9 +35,14 @@ def map_to_project_path(source_path: str, package_path: str) -> str:
     return source_path.replace(SOURCE_PACKAGE, package_path)
 
 def protected_path(path: str, patterns: list[str]) -> bool:
-    return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
+    for pattern in patterns:
+        if fnmatch.fnmatchcase(path, pattern):
+            return True
+        if pattern.startswith("**/") and fnmatch.fnmatchcase(path, pattern[3:]):
+            return True
+    return False
 
-def normalize_project_bytes(content: bytes, project_info: dict) -> bytes:
+def normalize_project_bytes(content: bytes, project_info: dict, project_path: str) -> bytes:
     try:
         text = content.decode("utf-8")
     except UnicodeDecodeError:
@@ -47,28 +52,32 @@ def normalize_project_bytes(content: bytes, project_info: dict) -> bytes:
         (project_info.get("package_name", ""), "cn.orzmc.template"),
         (project_info.get("package_path", ""), SOURCE_PACKAGE),
         (project_info.get("plugin_name", ""), "OrzMCPluginTemplate"),
-        (project_info.get("project_slug", ""), "orzmc-plugin-template"),
-        (project_info.get("permission_prefix", ""), "orzmc.template"),
         (f'Commands.literal("{project_info.get("command_name", "")}")', 'Commands.literal("template")'),
         (f'/{project_info.get("command_name", "")}', "/template"),
         (
             f'description: {json.dumps(project_info.get("description", ""), ensure_ascii=False)}',
             'description: "A reusable Paper plugin template"',
         ),
-        (project_info.get("description", ""), "Reusable Agent-friendly Paper plugin template."),
-        (project_info.get("author", ""), "OrzMC contributors"),
     ]
     for current, original in replacements:
         if current and current != original:
             text = text.replace(current, original)
+    if project_path == "settings.gradle.kts":
+        current = project_info.get("project_slug", "")
+        if current and current != "orzmc-plugin-template":
+            text = text.replace(current, "orzmc-plugin-template")
+    if project_path.endswith("PermissionNodes.java") or project_path.endswith("plugin.yml"):
+        current = project_info.get("permission_prefix", "")
+        if current and current != "orzmc.template":
+            text = text.replace(current, "orzmc.template")
     return text.encode("utf-8")
 
-def digest(path: Path, project_info: dict | None = None) -> str | None:
+def digest(path: Path, project_info: dict | None = None, project_path: str = "") -> str | None:
     if not path.is_file() or path.is_symlink():
         return None
     content = path.read_bytes()
     if project_info is not None:
-        content = normalize_project_bytes(content, project_info)
+        content = normalize_project_bytes(content, project_info, project_path)
     return hashlib.sha256(content).hexdigest()
 
 def classify(base_hash: str | None, target_hash: str | None, project_hash: str | None) -> str:
@@ -150,7 +159,7 @@ def build_plan(base_root: Path, target_root: Path, project_root: Path) -> dict:
 
         base_hash = digest(base_root / source_path)
         target_hash = digest(target_root / source_path)
-        project_hash = digest(project_root / project_path, project_info)
+        project_hash = digest(project_root / project_path, project_info, project_path)
         status = classify(base_hash, target_hash, project_hash)
         entries.append({
             "path": project_path,
