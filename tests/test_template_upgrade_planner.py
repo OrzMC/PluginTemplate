@@ -114,7 +114,6 @@ class UpgradePlannerTests(unittest.TestCase):
             base, target, project = root / "base", root / "target", root / "project"
             ignore = shutil.ignore_patterns(".git", ".gradle", "build", "__pycache__")
             shutil.copytree(source_root, base, ignore=ignore)
-            shutil.copytree(base, target, ignore=ignore)
 
             base_manifest_path = base / "template-manifest.json"
             base_manifest = json.loads(base_manifest_path.read_text(encoding="utf-8"))
@@ -122,6 +121,7 @@ class UpgradePlannerTests(unittest.TestCase):
             base_manifest_path.write_text(json.dumps(base_manifest, indent=2) + "\n", encoding="utf-8")
             (base / "server.properties").write_text("test-only=true\n", encoding="utf-8")
             (base / "scripts/obsolete-helper.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+            shutil.copytree(base, target, ignore=ignore)
 
             target_manifest_path = target / "template-manifest.json"
             target_manifest = json.loads(target_manifest_path.read_text(encoding="utf-8"))
