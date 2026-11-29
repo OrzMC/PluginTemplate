@@ -38,7 +38,19 @@ Complete the remaining sender-context checks that cannot be exercised by the hea
      --work-dir /tmp/plugin-template-folia-interactive
    ```
 
-4. Confirm the report contains `folia_scheduler_harness: true`, `folia_test_metadata_injected: true`, clean shutdown and exit code 0.
+4. Confirm the report contains `folia_scheduler_harness: true`, `folia_test_metadata_injected: true`, clean shutdown and exit code 0. The runner leaves the disposable server directory and installed test plugins in the supplied work directory after stopping the automated smoke server.
+
+## Restart the disposable server for interactive tests
+
+1. Keep the work directory created by the successful smoke run; do not rerun the smoke script because it recreates that directory.
+2. Edit `<work-dir>/server.properties` and set a dedicated local port (for example `server-port=25599`), `server-ip=127.0.0.1`, and `enable-command-block=true`. Keep `online-mode=false` and `max-players=1` for this disposable local-only test.
+3. From the work directory, start the server interactively:
+
+   ```bash
+   java -Xms512M -Xmx1G -jar paper.jar --nogui
+   ```
+
+4. Wait for `FOLIA_ACCEPTANCE_PASS` from the test harness before proceeding. Connect the local Minecraft client to `127.0.0.1:25599`.
 
 ## Interactive player command test
 
@@ -84,5 +96,7 @@ Only after player and command-block checks pass:
 | No thread-ownership/region violations | Pending | |
 | Final JAR with real `folia-supported: true` | Pending | |
 | Final smoke with `folia_test_metadata_injected: false` | Pending | |
+
+After the interactive checks, stop the server normally from its console. Clean up only the disposable work directory created for this run.
 
 Do not mark a row passed without observed evidence. If any step cannot be completed safely, stop and report the exact blocker.
