@@ -1,28 +1,54 @@
 # Release workflow
 
-The repository builds a release JAR and publishes a GitHub Release only when a version tag matching v* is pushed.
+## Current behavior
 
-## Manual build (does not publish)
+The `v*` tag workflow builds and verifies a release JAR, writes a SHA-256 checksum, and creates a GitHub Release. Manual Actions runs are build-only and do not publish.
 
-Use Actions → Release → Run workflow and enter a semantic version such as 1.2.3. The workflow builds and verifies the JAR, writes a SHA-256 checksum, and uploads both as a 30-day artifact. It does not create a release.
+## v1.0.0 publishing contract
 
-## Publish a GitHub Release
+The v1.0.0 target extends the tag-driven release path to **GitHub Releases, Hangar, and Modrinth**:
 
-1. Confirm the target commit is on main and CI/CodeQL are green.
-2. Ensure the project version is the intended release version.
-3. Create and push an annotated tag:
+- One version tag determines the version for all destinations.
+- Build and inspect the plugin JAR once, then publish the exact same JAR and checksum.
+- Hangar and Modrinth publishing must not run on pull requests, branch pushes, or manual build-only workflow runs.
+- No continuous snapshot publishing is enabled by default.
+- Missing project IDs or publishing tokens must fail closed; credentials must never be committed or printed.
 
-       git tag -a v1.2.3 -m "Release v1.2.3"
-       git push origin v1.2.3
+## Required configuration
 
-4. The workflow runs clean check build with Gradle property version=1.2.3, inspects the plugin JAR, generates a SHA-256 checksum, and creates a GitHub Release with generated release notes and both assets.
+The release implementation will use:
 
-The release workflow requires the repository Actions setting to permit workflows and the automatically provided GITHUB_TOKEN to have contents: write. No personal access token or third-party publishing credential is required.
+- `HANGAR_API_TOKEN` — GitHub Actions repository or environment secret with Hangar version-creation permission.
+- `MODRINTH_TOKEN` — GitHub Actions repository or environment secret with Modrinth `CREATE_VERSION` permission.
+- A Hangar project ID/namespace and a Modrinth project ID or slug, stored as non-secret Gradle/project configuration.
+- Explicit Minecraft version, server platform/loader, release channel, environment and changelog metadata.
 
-## Scope and safety
+The maintainer must create the marketplace projects and configure their identifiers and tokens before the live v1.0.0 publish test. Never use placeholder project IDs for a real release.
 
-- Only pushed v* tags publish a release. Manual workflow runs are build-only.
-- The tag determines the release version; the build does not mutate source files or commit version changes.
-- GitHub Release assets are the plugin JAR and its SHA-256 checksum.
-- Hangar and Modrinth publishing are intentionally not included. Add those only after the project owner supplies the relevant project IDs and configures dedicated repository secrets/environments.
-- Never commit API tokens or signing keys.
+## Release sequence
+
+1. Confirm the target commit is on `main`; CI, CodeQL, Paper 26.3 and Folia 26.3 acceptance are green.
+2. Confirm the marketplace metadata and credentials are configured.
+3. Create and push an annotated semantic version tag, for example:
+
+       git tag -a v1.0.0 -m "Release v1.0.0"
+       git push origin v1.0.0
+
+4. The release workflow resolves the version from the tag, runs `clean check build`, inspects the JAR and computes SHA-256.
+5. The same verified JAR is published to GitHub Releases, Hangar and Modrinth.
+6. Verify each platform reports the same version and the uploaded JAR checksum matches the build artifact.
+
+## Safety
+
+- Only pushed `v*` tags publish.
+- Manual workflow runs are build-only.
+- Pull-request CI has no marketplace publishing permissions or secrets.
+- No API tokens or signing keys are stored in tracked files.
+- Never publish a development build to a stable/release channel.
+- Marketplace publication is not deployment: no production server is modified.
+
+## References
+
+- [PaperMC Hangar auto-publishing](https://docs.papermc.io/misc/hangar-publishing/)
+- [Modrinth create-version API](https://docs.modrinth.com/api/operations/createversion/)
+- [Modrinth Minotaur Gradle plugin](https://github.com/modrinth/minotaur)
