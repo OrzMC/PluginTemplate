@@ -60,3 +60,16 @@ Record exact Folia build, Java vendor/version, OS, artifact SHA-256, smoke repor
 - Paper in the same CI run: Paper 26.3 STABLE build 263; same command/reload/shutdown checks passed; process exit code 0.
 
 This is the initial server smoke only. It does not complete the player EntityScheduler, RegionScheduler, cross-region movement, entity-retirement, or full Folia thread-safety matrix. The real plugin descriptor must remain without `folia-supported: true` until those gates pass.
+
+
+## Live scheduler harness evidence
+
+- CI: [run #46265876133](https://github.com/OrzMC/PluginTemplate/actions/runs/46265876133) — build, Paper smoke and Folia smoke all passed.
+- CodeQL: [run #46265876140](https://github.com/OrzMC/PluginTemplate/actions/runs/46265876140) — success.
+- Server: Folia 26.3 STABLE build 29; Temurin Java 25.0.5.1.
+- Harness: `OrzMCPluginTemplate-0.1.0-SNAPSHOT-folia-acceptance.jar`, SHA-256 `0c9bc1ac053e5504a5df210e57127785a005801cf3dc6de381824fe9e697fc03`.
+- Harness assertions: GlobalRegionScheduler callback, RegionScheduler callback with a region-owned block read, live ArmorStand EntityScheduler callback, AsyncScheduler callback, and real entity removal triggering the retirement callback. The runner observed `FOLIA_ACCEPTANCE_PASS` and reported `folia_scheduler_harness: true`.
+- Template test artifact: `folia_test_metadata_injected: true`; the production artifact remains unchanged and the actual plugin descriptor still does not declare Folia support.
+- Shutdown: clean server shutdown and process exit code 0.
+
+Remaining live acceptance gaps are sender-specific: a player command's response through EntityScheduler, a command-block sender's response through RegionScheduler, and entity task continuity while a player/entity moves across regions. These require an interactive player or equivalent controlled runtime test.
