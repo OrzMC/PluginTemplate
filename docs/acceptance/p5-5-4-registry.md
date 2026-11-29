@@ -36,3 +36,9 @@ It runs the actual command-line tools, validates current/behind/unknown classifi
 | All scanners | Read-only; no project writes |
 
 The harness is included in the Python test suite and runs in CI. It uses no credentials, network requests or production repositories.
+
+## Execution evidence
+
+- CI Run #46258467795: build, full Python suite (including this acceptance test), generated sample plugin build/JAR inspection and isolated Paper smoke all passed.
+- CodeQL Run #46258467678: success.
+- The CI acceptance test asserts all matrix checks and returns PASS; all temporary repositories are removed when the process exits.
