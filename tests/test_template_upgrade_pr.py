@@ -83,6 +83,9 @@ class UpgradePrPublisherTests(unittest.TestCase):
             "base_commit": self.base_sha,
             "target_commit": self.target_sha,
             "project_head": self.project_sha,
+            "base_worktree_clean": True,
+            "target_worktree_clean": True,
+            "project_worktree_clean": True,
             "operations": [{"path": "scripts/tool.txt", "status": "update", "action": "merge"}],
             "staged_files": ["scripts/tool.txt"],
         }
@@ -140,6 +143,26 @@ class UpgradePrPublisherTests(unittest.TestCase):
         self.assertIn(self.base_sha, body)
         self.assertIn(self.target_sha, body)
         self.assertIn("never merged automatically", body)
+
+
+    def test_rejects_add_payload_when_destination_exists_untracked(self):
+        report_path = self.bundle / "upgrade-report.json"
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        report["staged_files"] = ["scripts/new-helper.sh"]
+        report["operations"] = [{"path": "scripts/new-helper.sh", "status": "add", "action": "add"}]
+        report_path.write_text(json.dumps(report), encoding="utf-8")
+        (self.bundle / "scripts/new-helper.sh").write_text("new\n", encoding="utf-8")
+        (self.project / "scripts/new-helper.sh").write_text("user-owned ignored candidate\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "add destination must be absent"):
+            validate_bundle(self.bundle, self.project)
+
+    def test_rejects_bundle_marked_from_dirty_template_checkout(self):
+        report_path = self.bundle / "upgrade-report.json"
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        report["target_worktree_clean"] = False
+        report_path.write_text(json.dumps(report), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "target_worktree_clean"):
+            validate_bundle(self.bundle, self.project)
 
 
     def test_publish_uses_isolated_worktree_and_keeps_primary_checkout_clean(self):
