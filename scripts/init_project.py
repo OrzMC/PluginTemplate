@@ -27,6 +27,10 @@ REPLACEMENTS = (
     ('Commands.literal("template")', 'Commands.literal("{command_name}")'),
     ("/template", "/{command_name}"),
     ("OrzMC PluginTemplate", "{plugin_name}"),
+    ("A reusable Paper plugin template", "{description}"),
+    ("Reusable Agent-friendly Paper plugin template.", "{description}"),
+    ('version = "0.1.0-SNAPSHOT"', 'version = "{project_version}"'),
+    ("OrzMC contributors", "{author}"),
 )
 
 def project_slug(value: str) -> str:
@@ -48,6 +52,12 @@ def validate(args: argparse.Namespace) -> dict[str, str]:
     permission = args.permission_prefix or slug.replace("-", ".")
     if not re.fullmatch(r"[a-z0-9_-]+(\.[a-z0-9_-]+)*", permission):
         raise ValueError("permission prefix must be lowercase dot-separated segments")
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", args.version):
+        raise ValueError("version must be semantic version, e.g. 1.2.3 or 1.2.3-SNAPSHOT")
+    if not args.description.strip() or len(args.description) > 256 or "\n" in args.description:
+        raise ValueError("description must be 1-256 characters on one line")
+    if not args.author.strip() or len(args.author) > 100 or "\n" in args.author:
+        raise ValueError("author must be 1-100 characters on one line")
     return {
         "project_slug": slug,
         "plugin_name": args.plugin_name,
@@ -55,6 +65,10 @@ def validate(args: argparse.Namespace) -> dict[str, str]:
         "package_path": args.package_name.replace(".", "/"),
         "command_name": args.command_name,
         "permission_prefix": permission,
+        "project_version": args.version,
+        "description": args.description,
+        "author": args.author,
+        "license": args.license,
     }
 
 def iter_files(root: Path):
@@ -146,6 +160,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--package-name", required=True, help="Java package, e.g. com.example.myplugin")
     parser.add_argument("--command-name", required=True, help="Root Brigadier command, without slash")
     parser.add_argument("--permission-prefix", help="Permission namespace; defaults to project slug with dots")
+    parser.add_argument("--version", default="0.1.0-SNAPSHOT", help="Initial project version (semantic version)")
+    parser.add_argument("--description", default="A reusable Paper plugin.", help="One-line plugin description")
+    parser.add_argument("--author", default="Project contributors", help="Copyright holder / project author")
+    parser.add_argument("--license", choices=["MIT"], default="MIT", help="License identifier; current template ships MIT only")
     parser.add_argument("--apply", action="store_true", help="Actually create the project; without this flag only preview")
     args = parser.parse_args(argv)
 
