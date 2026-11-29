@@ -59,7 +59,15 @@ Replace `BASE_SHA` with the verified 40-character commit SHA. The base checkout 
 
 Prepare the base snapshot before project initialization. In `$BASE`, add a harmless managed fixture file at `scripts/p5-4c-obsolete-fixture.txt` and add that exact path to `managed_paths` in `template-manifest.json`. Commit this as a test-only baseline commit. Keep `template.version` at `1.0.0`.
 
-Create the target snapshot from that committed base snapshot (not from a different unrelated history). In `$TARGET`:
+Then create the target snapshot from the committed base snapshot (not from a different unrelated history):
+
+```bash
+git clone "$BASE" "$TARGET"
+git -C "$TARGET" status --short
+git -C "$TARGET" rev-parse HEAD
+```
+
+In `$TARGET`:
 
 - Bump `template.version` in `template-manifest.json` to `1.0.1`.
 - Make a small, non-overlapping edit to a managed text file that the generated project will also edit.
