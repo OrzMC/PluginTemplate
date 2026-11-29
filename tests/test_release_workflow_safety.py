@@ -33,6 +33,9 @@ class MarketplaceReleaseSafetyTest(unittest.TestCase):
         self.assertIn("MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}", workflow)
         self.assertIn("HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}", workflow)
         self.assertIn("MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}", workflow)
+        ci_workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn('grep -F "publishPluginPublicationToHangar"', ci_workflow)
+        self.assertIn('grep -F "modrinth"', ci_workflow)
 
     def test_manual_dispatch_is_build_only(self):
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
