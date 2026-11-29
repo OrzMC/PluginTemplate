@@ -28,7 +28,7 @@ jobs:
             **/build/reports/tests/test/**
           if-no-files-found: ignore
       - name: Validate Paper smoke runner syntax
-        run: python3 -m py_compile scripts/smoke-paper.py scripts/init_project.py scripts/validate_template_manifest.py scripts/plan_template_upgrade.py scripts/prepare_template_upgrade.py
+        run: python3 -m py_compile scripts/smoke-paper.py scripts/init_project.py scripts/validate_template_manifest.py scripts/plan_template_upgrade.py scripts/prepare_template_upgrade.py scripts/open_template_upgrade_pr.py
       - name: Validate release workflow YAML syntax
         run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/release.yml")'
       - name: Validate template ownership manifest

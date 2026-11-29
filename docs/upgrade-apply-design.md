@@ -72,6 +72,28 @@ This split prevents a first implementation from combining an unproven merge engi
 
 ## P5.4a implementation contract
 
-The local helper is `scripts/prepare_template_upgrade.py`. It reuses the read-only planner, then attempts line-level three-way merges for files classified as `update` or file-level `conflict`. This allows non-overlapping project edits to survive. Any overlapping merge conflict, unsafe path, symlink, missing merge destination, or unsupported binary divergence aborts the whole preparation. Target-side deletions are always skipped and reported; no project file is deleted.
+The local helper is `scripts/prepare_template_upgrade.py`. It reuses the read-only planner, then attempts line-level three-way merges for files classified as `update` or file-level `conflict`. A publishable staging bundle requires the base template, target template, and generated project to be clean Git worktrees; their immutable HEAD revisions and cleanliness flags are recorded in the report. This allows non-overlapping project edits to survive. Any overlapping merge conflict, unsafe path, symlink, missing merge destination, or unsupported binary divergence aborts the whole preparation. Target-side deletions are always skipped and reported; no project file is deleted.
 
 Default execution is report-only. `--stage --stage-dir <new-path>` writes only a patch bundle and JSON report to a new directory outside the generated project. The project checkout is never written. The helper does not create Git branches, push, invoke GitHub, or open PRs; those effects are reserved for P5.4b.
+
+
+## P5.4b local PR publisher
+
+The explicit PR publisher is `scripts/open_template_upgrade_pr.py`. It validates the staging report, exact project HEAD, template identity/version, immutable base/target Git commits, clean Git snapshots for all three inputs, and the staged-file allowlist. Merge destinations must be tracked regular files; add destinations must be absent from the project, including ignored/untracked files. It requires a clean generated-project repository and requires the checked-out branch to be the intended PR base.
+
+Preview first:
+
+    python3 scripts/open_template_upgrade_pr.py \
+      --project . \
+      --bundle ../upgrade-bundle \
+      --branch template-upgrade/1.1.0
+
+Only after reviewing the preview, publish explicitly:
+
+    python3 scripts/open_template_upgrade_pr.py \
+      --project . \
+      --bundle ../upgrade-bundle \
+      --branch template-upgrade/1.1.0 \
+      --publish
+
+With `--publish`, the tool verifies GitHub CLI authentication and that `origin` matches the selected GitHub repository, creates a separate temporary Git worktree, applies only the staged files, runs `./gradlew --no-daemon clean check build` (15-minute timeout), commits and pushes the branch, then opens a PR. It never checks out the branch in the primary worktree and never merges the PR. A successful PR leaves the remote branch intact while cleaning up the temporary local worktree and local branch. If push or PR creation has an uncertain outcome, it preserves recovery information rather than deleting state.
