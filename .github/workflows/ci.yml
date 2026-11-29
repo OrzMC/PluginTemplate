@@ -24,7 +24,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: folia-harness
-          path: plugin-paper/build/libs/OrzMCPluginTemplate-folia-acceptance.jar
+          path: plugin-paper/build/libs/*-folia-acceptance.jar
           if-no-files-found: error
       - name: Upload JUnit test reports
         if: always()
