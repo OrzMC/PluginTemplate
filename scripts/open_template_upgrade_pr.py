@@ -295,10 +295,18 @@ def publish(
     except Exception:
         if created and not push_attempted:
             remove_unpublished_worktree(project, worktree, branch, parent)
-        elif created and push_attempted:
+        elif created and pushed:
             print(
                 f"Recovery: remote branch {branch} was pushed. Preserve worktree at {worktree} "
                 "and create the PR manually if needed.",
+                file=sys.stderr,
+            )
+        elif created and push_attempted:
+            print(
+                f"Recovery: a push of {branch} was attempted and did not succeed. The remote state is "
+                f"unknown, so nothing was deleted: verify with 'git -C {project} ls-remote --heads origin "
+                f"refs/heads/{branch}'. The local worktree is preserved at {worktree} and the local branch "
+                f"{branch} was not removed.",
                 file=sys.stderr,
             )
         raise
