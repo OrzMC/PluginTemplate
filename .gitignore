@@ -8,3 +8,7 @@ Thumbs.db
 run/
 server/
 eula.txt
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
