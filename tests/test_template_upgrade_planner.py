@@ -1,4 +1,6 @@
+import argparse
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,6 +8,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from plan_template_upgrade import build_plan, classify
+from init_project import instantiate, validate
 
 
 PROTECTED = [
@@ -102,6 +105,82 @@ class UpgradePlannerTests(unittest.TestCase):
             result = build_plan(base, target, project)
             statuses = {entry["path"]: entry["status"] for entry in result["entries"]}
             self.assertEqual(statuses["settings.gradle.kts"], "conflict")
+
+
+    def test_real_generated_project_upgrade_fixture(self):
+        source_root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            base, target, project = root / "base", root / "target", root / "project"
+            ignore = shutil.ignore_patterns(".git", ".gradle", "build", "__pycache__")
+            shutil.copytree(source_root, base, ignore=ignore)
+            shutil.copytree(base, target, ignore=ignore)
+
+            base_manifest_path = base / "template-manifest.json"
+            base_manifest = json.loads(base_manifest_path.read_text(encoding="utf-8"))
+            base_manifest["upgrade_policy"]["managed_paths"].append("server.properties")
+            base_manifest_path.write_text(json.dumps(base_manifest, indent=2) + "\n", encoding="utf-8")
+            (base / "server.properties").write_text("test-only=true\n", encoding="utf-8")
+            (base / "scripts/obsolete-helper.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+
+            target_manifest_path = target / "template-manifest.json"
+            target_manifest = json.loads(target_manifest_path.read_text(encoding="utf-8"))
+            target_manifest["template"]["version"] = "1.1.0"
+            target_manifest["upgrade_policy"]["managed_paths"].append("server.properties")
+            target_manifest_path.write_text(json.dumps(target_manifest, indent=2) + "\n", encoding="utf-8")
+            (target / "server.properties").write_text("test-only=true\n", encoding="utf-8")
+            (target / "scripts/obsolete-helper.sh").unlink()
+            (target / "scripts/new-helper.sh").write_text("#!/bin/sh\necho new\n", encoding="utf-8")
+            settings = target / "settings.gradle.kts"
+            settings.write_text(
+                settings.read_text(encoding="utf-8").replace(
+                    'rootProject.name = "orzmc-plugin-template"',
+                    'rootProject.name = "orzmc-plugin-template-next"',
+                ),
+                encoding="utf-8",
+            )
+            java_file = target / "plugin-core/src/main/java/cn/orzmc/template/core/lifecycle/ResourceScope.java"
+            java_file.write_text(
+                java_file.read_text(encoding="utf-8") + "\n// template update fixture\n",
+                encoding="utf-8",
+            )
+
+            args = argparse.Namespace(
+                project_name="Example Plugin",
+                plugin_name="ExamplePlugin",
+                package_name="com.example.plugin",
+                command_name="example",
+                permission_prefix=None,
+                version="1.2.3",
+                description="Example Paper plugin",
+                author="Example Authors",
+                license="MIT",
+            )
+            instantiate(base, project, validate(args))
+            (project / "custom-feature.txt").write_text("owned by project\n", encoding="utf-8")
+            before_settings = (project / "settings.gradle.kts").read_text(encoding="utf-8")
+
+            result = build_plan(base, target, project)
+            statuses = {entry["path"]: entry["status"] for entry in result["entries"]}
+            self.assertEqual(statuses["settings.gradle.kts"], "update")
+            self.assertEqual(
+                statuses["plugin-core/src/main/java/com/example/plugin/core/lifecycle/ResourceScope.java"],
+                "update",
+            )
+            self.assertEqual(statuses["scripts/new-helper.sh"], "add")
+            self.assertEqual(statuses["scripts/obsolete-helper.sh"], "delete_candidate")
+            self.assertEqual(statuses["server.properties"], "protected")
+            self.assertNotIn("custom-feature.txt", statuses)
+            self.assertFalse(result["writes_performed"])
+            self.assertEqual((project / "settings.gradle.kts").read_text(encoding="utf-8"), before_settings)
+            self.assertTrue((project / "scripts/obsolete-helper.sh").exists())
+
+            conflict_project = root / "project-conflict"
+            shutil.copytree(project, conflict_project)
+            (conflict_project / "settings.gradle.kts").write_text("rootProject.name = 'custom'\n", encoding="utf-8")
+            conflict_result = build_plan(base, target, conflict_project)
+            conflict_statuses = {entry["path"]: entry["status"] for entry in conflict_result["entries"]}
+            self.assertEqual(conflict_statuses["settings.gradle.kts"], "conflict")
 
     def test_rejects_project_based_on_wrong_template_version(self):
         with tempfile.TemporaryDirectory() as temp:
