@@ -15,7 +15,7 @@ Reusable Agent-friendly Paper plugin template.
 - Paper 26.3 MockBukkit integration tests for listener lifecycle and Paper YAML config storage; skipped tests fail CI and JUnit reports are retained
 - Weekly Dependabot updates for Gradle and GitHub Actions; Gradle dependency graph submission on main
 - CodeQL Java/Kotlin static analysis on PRs, main pushes and weekly schedule
-- Folia support is not declared in this baseline
+- v1.0.0 target: verified Paper 26.3 + Folia 26.3 support and tag-driven GitHub Releases, Hangar and Modrinth publishing; see [release plan](docs/v1.0.0-release-plan.md). Folia support remains undeclared until its dedicated implementation and runtime gates pass
 
 Paper API target is centralized in `gradle.properties` (26.3).
 
