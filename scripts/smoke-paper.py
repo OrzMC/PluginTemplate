@@ -38,18 +38,20 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download_paper(version: str, build_number: int, expected_sha256: str, destination: Path) -> dict[str, Any]:
+def download_paper(version: str, build_number: int | None, expected_sha256: str | None, destination: Path) -> dict[str, Any]:
     api_url = f"https://fill.papermc.io/v3/projects/{PROJECT}/versions/{version}/builds"
     builds = request_json(api_url)
     if not isinstance(builds, list):
         raise RuntimeError(f"Unexpected PaperMC API response: {builds!r}")
 
-    build = next(
-        (item for item in builds if item.get("id") == build_number and item.get("channel") == "STABLE"),
-        None,
-    )
+    stable_builds = [item for item in builds if item.get("channel") == "STABLE"]
+    if build_number is None:
+        build = max(stable_builds, key=lambda item: item.get("id", -1), default=None)
+    else:
+        build = next((item for item in stable_builds if item.get("id") == build_number), None)
     if build is None:
-        raise RuntimeError(f"Paper {version} stable build {build_number} was not found")
+        requested = "latest stable" if build_number is None else f"stable build {build_number}"
+        raise RuntimeError(f"{PROJECT} {version} {requested} was not found")
 
     download = build.get("downloads", {}).get("server:default", {})
     url = download.get("url")
@@ -60,9 +62,10 @@ def download_paper(version: str, build_number: int, expected_sha256: str, destin
     if parsed.scheme != "https" or parsed.hostname != "fill-data.papermc.io":
         raise RuntimeError(f"Refusing unexpected Paper download URL: {url}")
 
+    expected_sha256 = expected_sha256 or published_sha256
     if published_sha256.lower() != expected_sha256.lower():
         raise RuntimeError(
-            f"Paper checksum metadata changed: expected {expected_sha256}, "
+            f"{PROJECT} checksum metadata changed: expected {expected_sha256}, "
             f"API reports {published_sha256}"
         )
 
