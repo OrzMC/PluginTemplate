@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
+import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -52,7 +53,7 @@ public final class FoliaAcceptanceHarness extends JavaPlugin {
                 .orElseThrow(() -> new IllegalStateException("No world is loaded."));
         Location target = new Location(world, 0, 80, 0);
         AtomicInteger completed = new AtomicInteger();
-        int expected = 5;
+        int expected = 6;
         Runnable markPassed = () -> {
             int count = completed.incrementAndGet();
             getLogger().info("Folia scheduler checks completed: " + count + "/" + expected);
@@ -85,6 +86,26 @@ public final class FoliaAcceptanceHarness extends JavaPlugin {
                 activeEntity.remove();
                 markPassed.run();
             }, () -> getLogger().severe("Active entity retired before its scheduled action ran."));
+
+            ArmorStand movingEntity = world.spawn(target, ArmorStand.class);
+            EntityScheduler movingEntityScheduler = movingEntity.getScheduler();
+            Location destination = new Location(world, 512, 80, 0);
+            movingEntity.teleportAsync(destination).whenComplete((teleported, failure) -> {
+                if (failure != null || !Boolean.TRUE.equals(teleported)) {
+                    getLogger().severe("Cross-region entity teleport failed: " + failure);
+                    return;
+                }
+                scheduler.executeEntity(owner, movingEntityScheduler, () -> {
+                    Location actual = movingEntity.getLocation();
+                    if (Math.abs(actual.getX() - destination.getX()) > 1.0) {
+                        getLogger().severe("Entity scheduler did not follow the entity to its destination region.");
+                        return;
+                    }
+                    getLogger().info("FOLIA_CROSS_REGION_ENTITY_PASS");
+                    movingEntity.remove();
+                    markPassed.run();
+                }, () -> getLogger().severe("Moving entity retired before its entity-scheduled action ran."));
+            });
 
             ArmorStand retiringEntity = world.spawn(target, ArmorStand.class);
             scheduler.executeEntity(owner, retiringEntity,
