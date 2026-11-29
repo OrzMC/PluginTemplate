@@ -14,24 +14,13 @@ import sys
 import tempfile
 from pathlib import Path
 
+import template_identity
+
 EXCLUDED_DIRS = {
     ".git", ".gradle", ".idea", ".vscode", "__pycache__", ".venv",
     "build", "out", "node_modules", "dist",
 }
-REPLACEMENTS = (
-    ("OrzMCPluginTemplate", "{plugin_name}"),
-    ("orzmc-plugin-template", "{project_slug}"),
-    ("cn.orzmc.template", "{package_name}"),
-    ("cn/orzmc/template", "{package_path}"),
-    ("orzmc.template", "{permission_prefix}"),
-    ('Commands.literal("template")', 'Commands.literal("{command_name}")'),
-    ("/template", "/{command_name}"),
-    ("OrzMC PluginTemplate", "{plugin_name}"),
-    ("description: \"A reusable Paper plugin template\"", "description: {description_yaml}"),
-    ("Reusable Agent-friendly Paper plugin template.", "{description}"),
-    ('version = "0.1.0-SNAPSHOT"', 'version = "{project_version}"'),
-    ("OrzMC contributors", "{author}"),
-)
+REPLACEMENTS = template_identity.REPLACEMENTS
 
 def project_slug(value: str) -> str:
     value = value.strip().lower().replace("_", "-").replace(" ", "-")
@@ -66,6 +55,9 @@ def validate(args: argparse.Namespace) -> dict[str, str]:
         "command_name": args.command_name,
         "permission_prefix": permission,
         "project_version": args.version,
+        # Human-readable title used in prose and user-facing log messages. It is
+        # escaped for embedding inside double-quoted Java/Python string literals.
+        "project_title": json.dumps(args.project_name.strip(), ensure_ascii=False)[1:-1],
         "description": args.description,
         "description_yaml": json.dumps(args.description, ensure_ascii=False),
         "author": args.author,
@@ -86,9 +78,7 @@ def transformed_text(path: Path, values: dict[str, str]) -> str | None:
         content = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, OSError):
         return None
-    for old, new in REPLACEMENTS:
-        content = content.replace(old, new.format(**values))
-    return content
+    return template_identity.render(content, values)
 
 def package_moves(root: Path, package_name: str) -> list[tuple[Path, Path]]:
     target = Path(*package_name.split("."))

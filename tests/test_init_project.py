@@ -1,5 +1,6 @@
 import argparse
 import json
+import subprocess
 import tempfile
 import unittest
 import sys
@@ -94,6 +95,26 @@ class InitializerTests(unittest.TestCase):
             descriptor = (output / "plugin-paper/src/main/resources/plugin.yml").read_text()
             self.assertIn('name: ExamplePlugin', descriptor)
             self.assertIn('description: "Example plugin description."', descriptor)
+
+    def test_generated_project_keeps_its_own_upgrade_tests_consistent(self):
+        """Regression for P5.4c D1: a blanket ``/template`` rewrite corrupted
+        ``refs/heads/template-upgrade/...`` inside the generated project, so every
+        generated project started with a red CI run."""
+        source = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "generated"
+            instantiate(source, output, validate(self.args()))
+            upgrade_tests = (output / "tests/test_template_upgrade_pr.py").read_text(encoding="utf-8")
+            self.assertIn('"refs/heads/template-upgrade/1.1.0"', upgrade_tests)
+            self.assertNotIn("refs/heads/example-upgrade", upgrade_tests)
+            result = subprocess.run(
+                [sys.executable, "-m", "unittest", "tests.test_template_upgrade_pr"],
+                cwd=output,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:] + result.stdout[-2000:])
 
     def test_existing_output_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -12,6 +12,8 @@ from pathlib import Path
 
 from validate_template_manifest import validate_manifest
 
+import template_identity
+
 SOURCE_PACKAGE = "cn/orzmc/template"
 
 def version_tuple(value: str) -> tuple[int, int, int]:
@@ -43,34 +45,16 @@ def protected_path(path: str, patterns: list[str]) -> bool:
     return False
 
 def normalize_project_bytes(content: bytes, project_info: dict, project_path: str) -> bytes:
+    """Return project text in template identity terms.
+
+    The undo table is shared with the initializer (``scripts/template_identity.py``)
+    so that untouched managed files keep comparing equal to their base copy.
+    """
     try:
         text = content.decode("utf-8")
     except UnicodeDecodeError:
         return content
-
-    replacements = [
-        (project_info.get("package_name", ""), "cn.orzmc.template"),
-        (project_info.get("package_path", ""), SOURCE_PACKAGE),
-        (project_info.get("plugin_name", ""), "OrzMCPluginTemplate"),
-        (f'Commands.literal("{project_info.get("command_name", "")}")', 'Commands.literal("template")'),
-        (f'/{project_info.get("command_name", "")}', "/template"),
-        (
-            f'description: {json.dumps(project_info.get("description", ""), ensure_ascii=False)}',
-            'description: "A reusable Paper plugin template"',
-        ),
-    ]
-    for current, original in replacements:
-        if current and current != original:
-            text = text.replace(current, original)
-    if project_path == "settings.gradle.kts":
-        current = project_info.get("project_slug", "")
-        if current and current != "orzmc-plugin-template":
-            text = text.replace(current, "orzmc-plugin-template")
-    if project_path.endswith("PermissionNodes.java") or project_path.endswith("plugin.yml"):
-        current = project_info.get("permission_prefix", "")
-        if current and current != "orzmc.template":
-            text = text.replace(current, "orzmc.template")
-    return text.encode("utf-8")
+    return template_identity.restore(text, project_info).encode("utf-8")
 
 def digest(path: Path, project_info: dict | None = None, project_path: str = "") -> str | None:
     if not path.is_file() or path.is_symlink():

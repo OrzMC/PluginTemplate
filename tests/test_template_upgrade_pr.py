@@ -1,4 +1,5 @@
 import json
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -209,7 +210,7 @@ class UpgradePrPublisherTests(unittest.TestCase):
                 "template-upgrade/1.1.0",
                 "main",
                 "chore: upgrade template 1.0.0 to 1.1.0",
-                "python -c pass",
+                f"{shlex.quote(sys.executable)} -c pass",
             )
 
         self.assertEqual(url, "https://github.com/example/generated-plugin/pull/123")

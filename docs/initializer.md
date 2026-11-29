@@ -48,10 +48,12 @@ Then validate the generated project:
 - Gradle root project name, artifact basename and initial version
 - plugin.yml plugin name and CI JAR lookup patterns
 - Java package declarations and matching src/main/java / src/test/java directory trees
-- Brigadier root command literal and /template documentation references
+- Brigadier root command literal and `/template` documentation references (whole tokens only; `template-upgrade/...` branch names are never rewritten)
 - Permission-node namespace
-- README identity and default plugin message
+- README identity and the human project title used in default plugin messages
 - JAR inspection path expectations
+
+The artifact version is **not** hardcoded into the generated project: `build.gradle.kts` reads the Gradle `version` property and falls back to `0.1.0-SNAPSHOT`, so release builds pass `-Pversion=<x.y.z>`. The initializer only replaces the explicit `version = "0.1.0-SNAPSHOT"` literal when a template file contains it.
 
 The Java entry-point class remains TemplatePlugin and the registrar remains TemplateCommandRegistrar; these are implementation type names, not deployment identity. Renaming types can be a later explicit option, rather than an implicit side effect.
 
