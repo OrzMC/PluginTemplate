@@ -38,7 +38,7 @@ P2.0 架构设计见 [docs/p2-runtime-design.md](p2-runtime-design.md)。建议�
 ## P5 — Safe evolution
 
 - [x] P5.1 Template ownership manifest, protected-path rules, user-owned-by-default policy, three-way-merge-only upgrade contract and manifest validator; no automatic file writes (`template-manifest.json`, `scripts/validate_template_manifest.py`, `docs/template-upgrades.md`)
-- [ ] P5.2 Upgrade planner: compare old template baseline to target, classify managed/user/protected paths, emit dry-run conflict report
+- [ ] Validate P5.2 read-only upgrade planner against generated projects and conflict scenarios; planner classifies managed files and protected paths but never writes (scripts/plan_template_upgrade.py, docs/upgrade-planner.md)
 - [ ] Agent-assisted upgrade PRs only; never overwrite business code
 - [ ] Validate upgrades in a generated sample plugin
 
