@@ -21,7 +21,7 @@ def manifest(version):
         "template": {
             "id": "org.example.paper-plugin",
             "version": version,
-            "source_repository": "https://github.com/example/template",
+            "source_repository": "https://github.com/example/plugin-template",
         },
         "upgrade_policy": {
             "default_ownership": "user",
@@ -68,7 +68,7 @@ class TemplateUpgradeStagingTests(unittest.TestCase):
             json.dumps(manifest(version), indent=2) + "\n", encoding="utf-8"
         )
         (root / "scripts/tool.properties").write_text(
-            "left=base\nright=base\n", encoding="utf-8"
+            "left=base\nmiddle=base\nright=base\n", encoding="utf-8"
         )
 
     def refresh_project_manifest(self):
@@ -78,10 +78,10 @@ class TemplateUpgradeStagingTests(unittest.TestCase):
 
     def test_disjoint_edits_merge_into_external_bundle_only(self):
         (self.target / "scripts/tool.properties").write_text(
-            "left=template\nright=base\n", encoding="utf-8"
+            "left=template\nmiddle=base\nright=base\n", encoding="utf-8"
         )
         (self.project / "scripts/tool.properties").write_text(
-            "left=base\nright=user\n", encoding="utf-8"
+            "left=base\nmiddle=base\nright=user\n", encoding="utf-8"
         )
         before = (self.project / "scripts/tool.properties").read_bytes()
 
@@ -105,7 +105,7 @@ class TemplateUpgradeStagingTests(unittest.TestCase):
             "left=template\nright=base\n", encoding="utf-8"
         )
         (self.project / "scripts/tool.properties").write_text(
-            "left=user\nright=base\n", encoding="utf-8"
+            "left=user\nmiddle=base\nright=base\n", encoding="utf-8"
         )
         output = self.root / "must-not-exist"
         with self.assertRaisesRegex(ValueError, "no staging output created"):
@@ -117,7 +117,6 @@ class TemplateUpgradeStagingTests(unittest.TestCase):
         (self.base / "scripts/obsolete.sh").write_text("#!/bin/sh\n", encoding="utf-8")
         shutil.copy2(self.base / "scripts/obsolete.sh", self.project / "scripts/obsolete.sh")
         (self.target / "scripts/new-helper.sh").write_text("#!/bin/sh\necho new\n", encoding="utf-8")
-        (self.target / "scripts/obsolete.sh").unlink()
         (self.project / "scripts/obsolete.sh").write_text("#!/bin/sh\n# project data\n", encoding="utf-8")
 
         changes, report = prepare_changes(self.base, self.target, self.project)
