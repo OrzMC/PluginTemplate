@@ -22,7 +22,7 @@ PROJECT = os.environ.get("PLUGIN_TEMPLATE_SERVER_PROJECT", "paper")
 USER_AGENT = "OrzMC-PluginTemplate-CI/1.0.0 (https://github.com/OrzMC/PluginTemplate)"
 DEFAULT_VERSION = "26.3"
 DEFAULT_BUILD: int | None = 263 if PROJECT == "paper" else None
-DEFAULT_SHA256: str | None = "949a1b05063d5bfd9ca324509d1d4726f2051e5bc81bc5f6f9d6f56f3a6e392" if PROJECT == "paper" else None
+DEFAULT_SHA256: str | None = "949a1b05063d5bfd9ca324509d1d4726f2051e5bc81bc5f6f5d96f56f3a6e392" if PROJECT == "paper" else None
 
 
 def request_json(url: str) -> Any:
