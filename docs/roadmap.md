@@ -37,10 +37,11 @@ P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is
 
 - [x] Safe parameterized project initializer with dry-run default
 - [x] GitHub Release tag workflow with JAR inspection and SHA-256
-- [ ] Configure Hangar Gradle publishing with secret-backed token
-- [ ] Configure Modrinth publishing with secret-backed token
-- [ ] Publish the same verified JAR to GitHub Releases, Hangar and Modrinth from version tags only
-- [ ] Verify marketplace metadata and fail-closed behavior for missing IDs/secrets
+- [x] Configure Hangar Publish Plugin 0.1.4 for Paper 26.3; Hangar's `Supports Folia` project tag is a maintainer-side setting (PR #62)
+- [x] Configure Modrinth Minotaur 2.10.0 for Paper + Folia 26.3 loaders (PR #62)
+- [x] Tag-driven workflow publishes the same `plugin-paper:jar` to Hangar, Modrinth and GitHub Releases; only stable `vX.Y.Z` tags publish
+- [x] Validate required project variables/tokens fail closed; add regression coverage and CI checks for both Gradle publishing tasks (CI #46268280019; CodeQL #46268280047)
+- [ ] Configure real marketplace project IDs/secrets and verify a live upload with matching version and JAR SHA-256
 
 ## P5 — Safe evolution
 
@@ -60,7 +61,7 @@ P5 is closed. Do not add further Registry/planner capabilities unless an accepta
 - [ ] Paper 26.3 + Folia 26.3 compatibility verified on isolated servers
 - [ ] Fresh project initialization and independent-agent handoff verified
 - [ ] Full tests, build, JAR inspection, CodeQL and security settings pass
-- [ ] GitHub Releases + Hangar + Modrinth tag publishing verified with identical artifact checksum
+- [ ] GitHub Releases + Hangar + Modrinth live tag publishing verified with identical artifact checksum (workflow implemented; live credentials/project IDs not yet configured)
 - [ ] Parent `OrzMC/OrzMC` `tools/PluginTemplate` submodule pointer synchronized
 - [ ] Final docs and HANDOFF reconciled; publish `v1.0.0`
 
