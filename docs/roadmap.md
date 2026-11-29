@@ -20,7 +20,7 @@ P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is
 - [x] P2.3 Listener ownership, permissions and reload command
 - [x] P2.4 Paper scheduler abstraction, task lifecycle and ResourceScope cancellation
 - [x] P2.5 Paper/Folia region-aware scheduler adapter: global, region, entity and async one-shot operations; module-owned cancellation; async config reload and context-safe sender reply (PR #56 merged as `f7a7856`; CI #46263737110 and CodeQL #46263737149 passed)
-- [ ] P2.6 Folia thread-safety audit and regression validation (source scan + MockBukkit global/region/entity/async + entity-retirement + async-thread tests added; live player/region/retirement matrix remains pending; see [audit](folia-compatibility-audit.md))
+- [ ] P2.6 Folia thread-safety audit and regression validation (source scan + MockBukkit tests + live Global/Region/Entity/Async/retirement/cross-region harness passed; player and block sender-context checks remain pending; see [audit](folia-compatibility-audit.md))
 - [ ] P2.7 Folia 26.3 full runtime acceptance (live CI harness verifies global/region/entity/async scheduling, entity retirement and cross-region EntityScheduler continuity; player command and command-block region response remain pending; see [procedure](folia-acceptance.md))
 - [ ] Add `folia-supported: true` only after P2.5–P2.7 pass
 
@@ -31,7 +31,7 @@ P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is
 - [x] CodeQL Java/Kotlin analysis
 - [x] Dependabot and dependency submission workflows
 - [ ] Verify repository Dependency Graph, Dependabot alerts/security updates, Secret Scanning and Push Protection ([security guide](security.md))
-- [ ] Add isolated Folia 26.3 smoke to the CI/runtime matrix
+- [x] Add isolated Folia 26.3 smoke and live scheduler harness to CI/nightly runtime matrix (CI #46266576646)
 
 ## P4 — Initialization and publishing
 
