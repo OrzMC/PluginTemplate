@@ -63,6 +63,15 @@ def discovery(projects):
     })
 
 
+def contents(data):
+    import base64
+    import json
+    return {
+        "encoding": "base64",
+        "content": base64.b64encode(json.dumps(data).encode("utf-8")).decode("ascii"),
+    }
+
+
 class TemplateDriftReportTests(unittest.TestCase):
     def target(self, api, version="1.2.0", commit=TARGET_COMMIT):
         return validate_target(TEMPLATE_REPOSITORY, version, commit, TEMPLATE_ID, api=api)
@@ -71,7 +80,7 @@ class TemplateDriftReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "full 40-character"):
             validate_target(TEMPLATE_REPOSITORY, "1.2.0", "short", TEMPLATE_ID, api=Mock())
         def wrong_version(endpoint, paginate=False):
-            return target_manifest("9.9.9")
+            return contents(target_manifest("9.9.9"))
         with self.assertRaisesRegex(ValueError, "does not match"):
             validate_target(TEMPLATE_REPOSITORY, "1.2.0", TARGET_COMMIT, TEMPLATE_ID, api=wrong_version)
 
@@ -80,10 +89,7 @@ class TemplateDriftReportTests(unittest.TestCase):
         def api(endpoint, paginate=False):
             calls.append(endpoint)
             if "template-manifest.json" in endpoint:
-                from discover_github_projects import decode_contents_response
-                import base64, json
-                payload = target_manifest()
-                return {"encoding": "base64", "content": base64.b64encode(json.dumps(payload).encode()).decode()}
+                return contents(target_manifest())
             raise AssertionError(endpoint)
         target = self.target(api)
         item = project(source_commit=TARGET_COMMIT, source_version="1.2.0")
@@ -166,6 +172,18 @@ class TemplateDriftReportTests(unittest.TestCase):
             return {"status": "ahead", "ahead_by": 7, "behind_by": 0}
         report = build_drift_report(discovery([project(), project()]), target, api=api)
         self.assertEqual(report["summary"]["unique_commit_comparisons"], 1)
+        self.assertEqual(len(calls), 1)
+
+    def test_comparison_limit_is_checked_before_exceeding_api_budget(self):
+        target = {"repository": TEMPLATE_REPOSITORY, "template_id": TEMPLATE_ID,
+                  "version": "1.2.0", "commit": TARGET_COMMIT}
+        calls = []
+        def api(endpoint, paginate=False):
+            calls.append(endpoint)
+            return {"status": "ahead", "ahead_by": 7, "behind_by": 0}
+        projects = [project(), project(source_commit="d" * 40)]
+        with self.assertRaisesRegex(ValueError, "safety limit 1"):
+            build_drift_report(discovery(projects), target, max_comparisons=1, api=api)
         self.assertEqual(len(calls), 1)
 
     def test_invalid_provenance_is_blocked(self):
