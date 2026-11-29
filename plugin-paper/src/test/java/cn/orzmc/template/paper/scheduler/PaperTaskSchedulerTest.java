@@ -9,8 +9,10 @@ import cn.orzmc.template.core.lifecycle.PluginModule;
 import cn.orzmc.template.core.scheduler.TaskHandle;
 import cn.orzmc.template.core.scheduler.TaskState;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
@@ -91,6 +93,33 @@ class PaperTaskSchedulerTest {
 
         assertEquals(1, calls.get());
         assertEquals(0, retired.get());
+        assertEquals(TaskState.COMPLETED, task.state());
+    }
+
+    @Test
+    void entityRetirementCancelsPendingWorkAndRunsRetiredCallback() {
+        Player player = server.addPlayer("retired-entity");
+        player.remove();
+        AtomicInteger calls = new AtomicInteger();
+        AtomicInteger retired = new AtomicInteger();
+
+        TaskHandle task = scheduler.executeEntity(owner, player, calls::incrementAndGet, retired::incrementAndGet);
+        server.getScheduler().performOneTick();
+
+        assertEquals(0, calls.get());
+        assertEquals(1, retired.get());
+        assertEquals(TaskState.CANCELLED, task.state());
+    }
+
+    @Test
+    void asyncSchedulerDoesNotRunWorkOnPrimaryThread() {
+        AtomicBoolean ranOnPrimaryThread = new AtomicBoolean(true);
+
+        TaskHandle task = scheduler.executeAsync(owner,
+                () -> ranOnPrimaryThread.set(Bukkit.isPrimaryThread()));
+        server.getScheduler().waitAsyncTasksFinished();
+
+        assertEquals(false, ranOnPrimaryThread.get());
         assertEquals(TaskState.COMPLETED, task.state());
     }
 
