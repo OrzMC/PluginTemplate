@@ -195,6 +195,15 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
         plugin_jar = test_copy
 
     plugin_sha256 = sha256_file(plugin_jar)
+    harness_jar: Path | None = None
+    if PROJECT == "folia":
+        if args.harness_jar is None:
+            raise RuntimeError("Folia smoke requires the disposable scheduler acceptance harness JAR")
+        harness_jar = args.harness_jar.resolve()
+        if not harness_jar.is_file():
+            raise FileNotFoundError(f"Folia acceptance harness artifact not found: {harness_jar}")
+        shutil.copy2(harness_jar, plugins_dir / harness_jar.name)
+
     paper = download_paper(args.paper_version, args.paper_build, args.paper_sha256, paper_jar)
     shutil.copy2(plugin_jar, plugins_dir / plugin_jar.name)
 
@@ -237,6 +246,10 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
             "folia_test_metadata_injected": folia_test_metadata_injected,
             "source_artifact": str(args.plugin_jar.resolve()),
         },
+        "harness": None if harness_jar is None else {
+            "file": harness_jar.name,
+            "sha256": sha256_file(harness_jar),
+        },
         "runtime": {
             "java_version": subprocess.run(["java", "-version"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False).stderr.strip(),
             "launch_command": ["java", "-Xms512M", "-Xmx1G", "-jar", str(paper_jar), "--nogui"],
@@ -277,6 +290,10 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
             )
             report["checks"]["config_reload"] = True
 
+            if harness_jar is not None:
+                wait_for_log(process, log_path, "FOLIA_ACCEPTANCE_PASS", timeout=90)
+                report["checks"]["folia_scheduler_harness"] = True
+
             send_command(process, log_path, "stop", "Stopping server", timeout=30)
             exit_code = process.wait(timeout=60)
             if exit_code != 0:
@@ -307,6 +324,7 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plugin-jar", type=Path, required=True)
+    parser.add_argument("--harness-jar", type=Path)
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--paper-version", default=DEFAULT_VERSION)
     parser.add_argument("--paper-build", type=int, default=DEFAULT_BUILD)
