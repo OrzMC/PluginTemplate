@@ -13,7 +13,7 @@
 |---|---|---|
 | Plugin entry point | `TemplatePlugin` loads config, starts modules, registers command | No explicit Bukkit main-thread assumption found in entry-point code |
 | Module lifecycle | `ModuleManager` and `ResourceScope` own startup/shutdown resources | Core lifecycle is platform-neutral; scope synchronization protects its registry, not arbitrary module state |
-| Scheduler adapter | `PaperTaskScheduler` uses `BukkitScheduler.runTask` and `runTaskAsynchronously` | Main-thread scheduler path is incompatible with Folia; replace with Paper's region-aware scheduler APIs |
+| Scheduler adapter | Baseline `PaperTaskScheduler` used `BukkitScheduler`; PR #56 replaces it with global, region, entity and async schedulers | New adapter follows Paper's region-aware API family; compile, adapter lifecycle and runtime validation are still pending |
 | Commands | Paper Lifecycle API / Brigadier; reads immutable current config and sends a message to the command sender | Commands execute in the sender's owning context; do not move sender access to async work |
 | Configuration | Core config state is atomically published; Paper YAML adapter performs filesystem I/O | No region-owned world access, but reload currently performs disk I/O inside command execution and should be moved off tick threads |
 | Events/listeners | No feature listener registrations or world/entity/block handlers in current sample | No event-specific region assumptions found in the current sample |
