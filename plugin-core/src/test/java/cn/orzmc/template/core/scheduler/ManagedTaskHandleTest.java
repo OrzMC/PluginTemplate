@@ -33,6 +33,28 @@ class ManagedTaskHandleTest {
         assertEquals(1, cancellations.get());
     }
 
+    @Test void lateAdapterAttachmentDoesNotCancelAnAlreadyCompletedTask() {
+        ManagedTaskHandle handle = new ManagedTaskHandle();
+        AtomicInteger cancellations = new AtomicInteger();
+
+        handle.run(() -> {});
+        handle.attachCancellation(cancellations::incrementAndGet);
+
+        assertEquals(TaskState.COMPLETED, handle.state());
+        assertEquals(0, cancellations.get());
+    }
+
+    @Test void cancelledTaskCannotRunAfterCancellationWins() {
+        ManagedTaskHandle handle = new ManagedTaskHandle();
+        AtomicInteger calls = new AtomicInteger();
+
+        assertTrue(handle.cancel());
+        handle.run(calls::incrementAndGet);
+
+        assertEquals(0, calls.get());
+        assertEquals(TaskState.CANCELLED, handle.state());
+    }
+
     @Test void failedActionTransitionsToFailedAndPropagates() {
         ManagedTaskHandle handle = new ManagedTaskHandle();
         IllegalStateException failure = new IllegalStateException("boom");

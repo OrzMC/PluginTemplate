@@ -1,6 +1,6 @@
 # P2 Runtime Architecture Design
 
-> Status: P2.0 design baseline; P2.1–P2.4 implementation merged
+> Status: P2.1–P2.4 merged; P2.5 region-aware scheduler adapter and async command reload implementation in progress
 > Updated: 2026-11-27
 > Scope: PluginTemplate only. `OrzMC/RealTime` and `OrzMC/OrzMCPlugin` remain read-only references.
 
@@ -198,9 +198,11 @@ PR build/unit tests remain available regardless of the EULA gate. Nightly latest
 | P2.2 | Typed config + validation + migration | **Completed**: PR #6 merged (`a21fe30`); CI Run #45 passed |
 | P2.3 | Listener ownership + permission-aware command helpers | **Completed**: PR #8 merged (`43dffe3`); CI Run #49 passed |
 | P2.4 | Paper scheduler adapter + managed task handles | **Completed**: PR #9 merged (`9c593fe`); CI Run #53 passed; real runtime smoke pending |
-| P2.5 | Folia adapter (conditional) | Separate global/region/entity/async adapters, thread-safety review and real Folia smoke; no support claim before all pass |
+| P2.5 | Paper/Folia region-aware scheduler adapter | In progress: global/region/entity/async one-shot operations, module-owned cancellation and async config reload; compile/unit/MockBukkit validation pending |
+| P2.6 | Folia thread-safety audit and regression tests | Pending: platform API call-site audit, lifecycle/cancellation races, command sender context and async-state safety |
+| P2.7 | Folia 26.3 runtime acceptance | Pending: isolated Folia smoke and full Paper/Folia acceptance matrix; no support claim before all pass |
 
-P2.4 deliberately keeps scheduling in the Paper adapter: no platform-independent Core use case currently needs to request scheduling. Paper exposes main-thread and async one-shot operations only. Region/entity scheduling is not emulated on Paper; it belongs to a future Folia-specific adapter.
+P2.5 keeps scheduling in the Paper adapter because no platform-independent Core use case currently needs to request scheduling. The adapter uses the Paper 26.3 region-aware scheduler family on both Paper and Folia: global, region, entity and async. It does not use the legacy BukkitScheduler. Configuration reload I/O runs asynchronously and sender responses return to the sender's entity/global context.
 
 The order intentionally puts resource ownership before listeners and scheduler tasks: later runtime features must use the same lifecycle cleanup mechanism.
 

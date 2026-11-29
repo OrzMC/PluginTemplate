@@ -2,22 +2,33 @@ package cn.orzmc.template.paper.command;
 
 import cn.orzmc.template.core.config.ConfigLoadResult;
 import cn.orzmc.template.core.config.ConfigService;
+import cn.orzmc.template.core.lifecycle.ModuleContext;
+import cn.orzmc.template.paper.scheduler.PaperTaskScheduler;
 import io.papermc.paper.command.brigadier.Commands;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import java.io.IOException;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import org.bukkit.Location;
+import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Entity;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Registers commands through the reload-aware Paper Lifecycle API. */
+/** Registers commands through the Paper Lifecycle API with region-safe callback handling. */
 public final class TemplateCommandRegistrar {
     private final JavaPlugin plugin;
     private final ConfigService config;
+    private final PaperTaskScheduler scheduler;
+    private final ModuleContext owner;
 
-    public TemplateCommandRegistrar(JavaPlugin plugin, ConfigService config) {
+    public TemplateCommandRegistrar(
+            JavaPlugin plugin, ConfigService config, PaperTaskScheduler scheduler, ModuleContext owner) {
         this.plugin = plugin;
         this.config = config;
+        this.scheduler = scheduler;
+        this.owner = owner;
     }
 
     public void register() {
@@ -39,15 +50,35 @@ public final class TemplateCommandRegistrar {
     }
 
     private int reload(CommandSender sender) {
-        try {
-            ConfigLoadResult result = config.reload();
-            result.warnings().forEach(plugin.getLogger()::warning);
-            sender.sendMessage(Component.text("Configuration reloaded."));
-            return 1;
-        } catch (IOException | RuntimeException exception) {
-            plugin.getLogger().log(Level.WARNING, "Configuration reload rejected; active settings unchanged.", exception);
-            sender.sendMessage(Component.text("Configuration reload failed; previous settings remain active."));
-            return 0;
-        }
+        // Capture the entity scheduler while still in the sender's valid region context.
+        EntityScheduler entityScheduler = sender instanceof Entity entity ? entity.getScheduler() : null;
+        Location blockLocation = sender instanceof BlockCommandSender blockSender
+                ? blockSender.getBlock().getLocation()
+                : null;
+        sender.sendMessage(Component.text("Reloading configuration..."));
+
+        scheduler.executeAsync(owner, () -> {
+            String response;
+            try {
+                ConfigLoadResult result = config.reload();
+                result.warnings().forEach(plugin.getLogger()::warning);
+                response = "Configuration reloaded.";
+            } catch (IOException | RuntimeException exception) {
+                plugin.getLogger().log(Level.WARNING,
+                        "Configuration reload rejected; active settings unchanged.", exception);
+                response = "Configuration reload failed; previous settings remain active.";
+            }
+
+            String finalResponse = response;
+            Runnable sendResponse = () -> sender.sendMessage(Component.text(finalResponse));
+            if (entityScheduler != null) {
+                scheduler.executeEntity(owner, entityScheduler, sendResponse, () -> { });
+            } else if (blockLocation != null) {
+                scheduler.executeRegion(owner, blockLocation, sendResponse);
+            } else {
+                scheduler.executeGlobal(owner, sendResponse);
+            }
+        });
+        return 1;
     }
 }

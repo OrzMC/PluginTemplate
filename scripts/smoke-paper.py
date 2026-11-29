@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run an isolated, disposable Paper smoke test for the current plugin artifact."""
+"""Run an isolated, disposable Server smoke test for the current plugin artifact."""
 
 from __future__ import annotations
 
@@ -14,14 +14,15 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from pathlib import Path
 from typing import Any
 
-PROJECT = "paper"
+PROJECT = os.environ.get("PLUGIN_TEMPLATE_SERVER_PROJECT", "paper")
 USER_AGENT = "OrzMC-PluginTemplate-CI/1.0.0 (https://github.com/OrzMC/PluginTemplate)"
 DEFAULT_VERSION = "26.3"
-DEFAULT_BUILD = 263
-DEFAULT_SHA256 = "949a1b05063d5bfd9ca324509d1d4726f2051e5bc81bc5f6f5d96f56f3a6e392"
+DEFAULT_BUILD: int | None = 263 if PROJECT == "paper" else None
+DEFAULT_SHA256: str | None = "949a1b05063d5bfd9ca324509d1d4726f2051e5bc81bc5f6f5d96f56f3a6e392" if PROJECT == "paper" else None
 
 
 def request_json(url: str) -> Any:
@@ -38,18 +39,20 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download_paper(version: str, build_number: int, expected_sha256: str, destination: Path) -> dict[str, Any]:
+def download_paper(version: str, build_number: int | None, expected_sha256: str | None, destination: Path) -> dict[str, Any]:
     api_url = f"https://fill.papermc.io/v3/projects/{PROJECT}/versions/{version}/builds"
     builds = request_json(api_url)
     if not isinstance(builds, list):
         raise RuntimeError(f"Unexpected PaperMC API response: {builds!r}")
 
-    build = next(
-        (item for item in builds if item.get("id") == build_number and item.get("channel") == "STABLE"),
-        None,
-    )
+    stable_builds = [item for item in builds if item.get("channel") == "STABLE"]
+    if build_number is None:
+        build = max(stable_builds, key=lambda item: item.get("id", -1), default=None)
+    else:
+        build = next((item for item in stable_builds if item.get("id") == build_number), None)
     if build is None:
-        raise RuntimeError(f"Paper {version} stable build {build_number} was not found")
+        requested = "latest stable" if build_number is None else f"stable build {build_number}"
+        raise RuntimeError(f"{PROJECT} {version} {requested} was not found")
 
     download = build.get("downloads", {}).get("server:default", {})
     url = download.get("url")
@@ -58,11 +61,12 @@ def download_paper(version: str, build_number: int, expected_sha256: str, destin
         raise RuntimeError("PaperMC API response is missing the server download URL or SHA-256")
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https" or parsed.hostname != "fill-data.papermc.io":
-        raise RuntimeError(f"Refusing unexpected Paper download URL: {url}")
+        raise RuntimeError(f"Refusing unexpected server download URL: {url}")
 
+    expected_sha256 = expected_sha256 or published_sha256
     if published_sha256.lower() != expected_sha256.lower():
         raise RuntimeError(
-            f"Paper checksum metadata changed: expected {expected_sha256}, "
+            f"{PROJECT} checksum metadata changed: expected {expected_sha256}, "
             f"API reports {published_sha256}"
         )
 
@@ -76,11 +80,11 @@ def download_paper(version: str, build_number: int, expected_sha256: str, destin
     actual_sha256 = digest.hexdigest()
     if actual_sha256.lower() != expected_sha256.lower():
         destination.unlink(missing_ok=True)
-        raise RuntimeError(f"Paper JAR SHA-256 mismatch: expected {expected_sha256}, got {actual_sha256}")
+        raise RuntimeError(f"Server JAR SHA-256 mismatch: expected {expected_sha256}, got {actual_sha256}")
 
     return {
         "version": version,
-        "build": build_number,
+        "build": build.get("id"),
         "channel": build.get("channel"),
         "download_url": url,
         "sha256": actual_sha256,
@@ -148,6 +152,27 @@ def tail(path: Path, count: int = 100) -> str:
     return "\n".join(lines[-count:])
 
 
+def prepare_folia_test_jar(source_jar: Path, destination: Path) -> bool:
+    """Add Folia's required descriptor flag to a disposable test copy only."""
+    changed = False
+    found_descriptor = False
+    with zipfile.ZipFile(source_jar, "r") as source, zipfile.ZipFile(destination, "w") as output:
+        for entry in source.infolist():
+            data = source.read(entry.filename)
+            if entry.filename == "plugin.yml":
+                found_descriptor = True
+                descriptor = data.decode("utf-8")
+                if "folia-supported:" not in descriptor:
+                    descriptor = descriptor.rstrip() + "\nfolia-supported: true\n"
+                    data = descriptor.encode("utf-8")
+                    changed = True
+            output.writestr(entry, data)
+    if not found_descriptor:
+        destination.unlink(missing_ok=True)
+        raise RuntimeError("Plugin JAR does not contain plugin.yml")
+    return changed
+
+
 def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
     work_dir = args.work_dir.resolve()
     if work_dir.exists():
@@ -162,6 +187,12 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
     plugin_jar = args.plugin_jar.resolve()
     if not plugin_jar.is_file():
         raise FileNotFoundError(f"Plugin artifact not found: {plugin_jar}")
+
+    folia_test_metadata_injected = False
+    if PROJECT == "folia":
+        test_copy = work_dir / "folia-test-plugin.jar"
+        folia_test_metadata_injected = prepare_folia_test_jar(plugin_jar, test_copy)
+        plugin_jar = test_copy
 
     plugin_sha256 = sha256_file(plugin_jar)
     paper = download_paper(args.paper_version, args.paper_build, args.paper_sha256, paper_jar)
@@ -198,9 +229,14 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
     log_path = logs_dir / "server.log"
     report: dict[str, Any] = {
         "status": "running",
-        "paper": paper,
+        "server": {"project": PROJECT, **paper},
         "paper_help_probe": paper_help,
-        "plugin": {"file": plugin_jar.name, "sha256": plugin_sha256},
+        "plugin": {
+            "file": plugin_jar.name,
+            "sha256": plugin_sha256,
+            "folia_test_metadata_injected": folia_test_metadata_injected,
+            "source_artifact": str(args.plugin_jar.resolve()),
+        },
         "runtime": {
             "java_version": subprocess.run(["java", "-version"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False).stderr.strip(),
             "launch_command": ["java", "-Xms512M", "-Xmx1G", "-jar", str(paper_jar), "--nogui"],
@@ -283,7 +319,7 @@ def main() -> int:
         report = run_smoke(args)
     except Exception as error:
         report = {"status": "failed", "error": f"{type(error).__name__}: {error}"}
-        print(f"Paper smoke failed: {report['error']}", file=sys.stderr)
+        print(f"Server smoke failed: {report['error']}", file=sys.stderr)
         print("\n".join(tail(args.work_dir.resolve() / "logs" / "server.log").splitlines()), file=sys.stderr)
     finally:
         args.work_dir.resolve().mkdir(parents=True, exist_ok=True)
