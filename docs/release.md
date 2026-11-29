@@ -41,7 +41,7 @@ The maintainer must create both marketplace projects, configure these values, ve
 
 ## Safety and recovery
 
-- Only pushed `v*` tags publish.
+- Only pushed stable semantic-version tags (`vX.Y.Z`) publish; prerelease/snapshot tags are rejected.
 - Manual workflow runs are build-only; PR and branch workflows do not receive marketplace secrets.
 - No API tokens or signing keys are stored in tracked files or printed to logs.
 - A partial remote publication can occur if one marketplace accepts an upload and a later destination rejects it. Do not blindly rerun a partially successful tag. Inspect the remote version first and reconcile it before retrying; marketplace APIs may reject duplicate version numbers.
