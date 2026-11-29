@@ -104,6 +104,7 @@ class InitializerTests(unittest.TestCase):
             self.assertEqual(manifest["plugin_name"], "ExamplePlugin")
             self.assertEqual(manifest["project_version"], "1.2.3")
             self.assertEqual(manifest["author"], "Example Authors")
+            self.assertEqual((output / "template-manifest.json").read_text(), (root / "template-manifest.json").read_text())
             provenance = manifest["provenance"]
             source_commit = subprocess.run(
                 ["git", "-C", str(root), "rev-parse", "HEAD"],
