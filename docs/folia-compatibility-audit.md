@@ -98,7 +98,7 @@ No delayed/repeating abstraction is added until a concrete feature requires expl
 ### Regression coverage
 
 - MockBukkit tests exercise GlobalRegionScheduler, RegionScheduler, EntityScheduler and AsyncScheduler adapter paths.
-- Entity removal test verifies pending entity work is not run and the retirement callback is invoked.
+- A mocked EntityScheduler contract test simulates an already-retired entity by invoking the retirement callback and returning `null`; it verifies the pending action is not run and the handle becomes cancelled. This is not a substitute for real Folia entity-retirement acceptance.
 - Async scheduler test asserts the work does not execute on the primary thread.
 - Core tests cover task cancellation before adapter attachment, late attachment after completion, and run-after-cancel prevention.
 - Paper 26.3 and Folia 26.3 console smoke verifies plugin startup, command, async config reload, clean shutdown.
@@ -106,6 +106,7 @@ No delayed/repeating abstraction is added until a concrete feature requires expl
 ### Remaining P2.6/P2.7 gaps
 
 - Verify a live player command's final response on Folia and exercise entity scheduling after the player crosses region boundaries.
+- Verify actual entity removal/retirement behavior on a real Folia runtime; the current MockBukkit test only simulates the EntityScheduler contract.
 - Verify block-command response on the block's owning region.
 - Verify retirement callback behavior on real Folia, including plugin shutdown racing with entity retirement.
 - Capture and inspect Folia logs for thread-ownership/region violations during those cases.
