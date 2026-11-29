@@ -17,8 +17,6 @@ val coreMainOutput = project(":plugin-core").extensions
 
 val sourceSetContainer = extensions.getByType<SourceSetContainer>()
 val foliaAcceptanceSourceSet = sourceSetContainer.create("foliaAcceptance").apply {
-    java.srcDir("src/foliaAcceptance/java")
-    resources.srcDir("src/foliaAcceptance/resources")
     compileClasspath += sourceSetContainer.named("main").get().output
     compileClasspath += configurations.compileClasspath.get()
 }
