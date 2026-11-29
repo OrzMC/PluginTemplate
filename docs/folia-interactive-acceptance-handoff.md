@@ -60,7 +60,7 @@ Complete the remaining sender-context checks that cannot be exercised by the hea
 4. Verify the player receives, in order:
    - `Reloading configuration...`
    - `Configuration reloaded.`
-5. Walk or teleport the player between separated regions (for example, x=0 to x=512). Repeat `/template reload) before and after crossing.
+5. Walk or teleport the player between separated regions (for example, x=0 to x=512). Repeat `/template reload` before and after crossing.
 6. Verify the final response still reaches the player, and inspect server logs for no thread-ownership or region violation.
 7. Record the exact server build, player test steps, response evidence and log excerpt.
 

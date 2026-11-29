@@ -23,7 +23,7 @@ Repository/environment **secrets**:
 - `HANGAR_API_TOKEN` — Hangar API key with `create_version` permission.
 - `MODRINTH_TOKEN` — Modrinth token with `CREATE_VERSION` permission.
 
-The maintainer must create both marketplace projects, configure these values, verify the project metadata and Hangar's `Supports Folia` project tag, and keep tokens out of tracked files. The workflow validates all four settings before attempting either marketplace upload and fails closed if any is missing.
+The maintainer must create both marketplace projects, configure these values, verify the project metadata and Hangar's `Supports Folia` project tag, and keep tokens out of tracked files. The workflow runs [`scripts/validate_marketplace_config.py`](../scripts/validate_marketplace_config.py) before either marketplace upload and fails closed if any setting is absent or blank. Its subprocess regression tests cover both the missing/blank failure path and the complete-configuration success path; test credentials are never echoed.
 
 ## Release sequence
 
