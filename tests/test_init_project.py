@@ -49,16 +49,16 @@ class InitializerTests(unittest.TestCase):
                 "source_repository": "https://github.com/OrzMC/PluginTemplate",
             },
         }), encoding="utf-8")
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
-        subprocess.run(["git", "-C", str(root), "config", "user.name", "Template Test"], check=True)
-        subprocess.run(["git", "-C", str(root), "config", "user.email", "template-test@example.invalid"], check=True)
-        subprocess.run(["git", "-C", str(root), "add", "."], check=True)
-        subprocess.run(["git", "-C", str(root), "commit", "-qm", "fixture baseline"], check=True)
         descriptor = root / "plugin-paper/src/main/resources"
         descriptor.mkdir(parents=True)
         (descriptor / "plugin.yml").write_text(
             'name: OrzMCPluginTemplate\nversion = "0.1.0-SNAPSHOT"\ndescription: "A reusable Paper plugin template"\n', encoding="utf-8"
         )
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.name", "Template Test"], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.email", "template-test@example.invalid"], check=True)
+        subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(root), "commit", "-qm", "fixture baseline"], check=True)
 
     def test_invalid_version_is_rejected(self):
         with self.assertRaises(ValueError):
