@@ -25,4 +25,4 @@ The planner normalizes only known initializer substitutions (package, plugin nam
 
 It is strictly read-only: it does not fetch repositories, create branches, write files, apply patches, delete files or resolve conflicts. Paths absent from the managed-path allowlist remain user-owned and are not considered.
 
-Any future apply engine must consume a reviewed report, use a three-way merge, stop on every conflict and open a human-reviewed PR. Automatic apply remains disabled.
+The next implementation stage is specified in [the transactional PR-only apply design](upgrade-apply-design.md). The apply engine must consume a reviewed report, use a three-way merge, stop on every conflict and open a human-reviewed PR. Automatic apply remains disabled.
