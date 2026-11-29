@@ -251,7 +251,10 @@ def publish(
         command = shlex.split(validation_command)
         if not command:
             raise ValueError("validation command cannot be empty")
-        result = subprocess.run(command, cwd=worktree, check=False)
+        try:
+            result = subprocess.run(command, cwd=worktree, check=False, timeout=900)
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError("generated project validation exceeded the 15-minute limit") from exc
         if result.returncode != 0:
             raise ValueError(f"generated project validation failed with exit code {result.returncode}")
 
