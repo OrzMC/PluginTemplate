@@ -1,0 +1,93 @@
+import argparse
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from init_project import instantiate, plan, project_slug, validate
+
+
+class InitializerTests(unittest.TestCase):
+    def args(self, **overrides):
+        values = dict(
+            project_name="Example Plugin",
+            plugin_name="ExamplePlugin",
+            package_name="com.example.plugin",
+            command_name="example",
+            permission_prefix=None,
+        )
+        values.update(overrides)
+        return argparse.Namespace(**values)
+
+    def fixture(self, root: Path):
+        (root / "settings.gradle.kts").write_text(
+            'rootProject.name = "orzmc-plugin-template"\n', encoding="utf-8"
+        )
+        source = root / "plugin-paper/src/main/java/cn/orzmc/template/paper"
+        source.mkdir(parents=True)
+        (source / "Example.java").write_text(
+            'package cn.orzmc.template.paper;\n'
+            'var node = "orzmc.template.admin";\n'
+            'var command = Commands.literal("template");\n',
+            encoding="utf-8",
+        )
+        descriptor = root / "plugin-paper/src/main/resources"
+        descriptor.mkdir(parents=True)
+        (descriptor / "plugin.yml").write_text(
+            'name: OrzMCPluginTemplate\n', encoding="utf-8"
+        )
+
+    def test_slug_normalization(self):
+        self.assertEqual(project_slug("My Example_Plugin"), "my-example-plugin")
+
+    def test_invalid_package_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate(self.args(package_name="Com.Example.Plugin"))
+
+    def test_dry_run_reports_changes_without_mutating_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "source"
+            root.mkdir()
+            self.fixture(root)
+            values = validate(self.args())
+            changed, moves = plan(root, values)
+            self.assertTrue(changed)
+            self.assertEqual(len(moves), 1)
+            self.assertIn("orzmc-plugin-template", (root / "settings.gradle.kts").read_text())
+
+    def test_apply_rewrites_identity_moves_package_and_writes_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "source"
+            root.mkdir()
+            self.fixture(root)
+            output = Path(temp) / "generated"
+            instantiate(root, output, validate(self.args()))
+            self.assertFalse((output / "plugin-paper/src/main/java/cn/orzmc/template").exists())
+            java = output / "plugin-paper/src/main/java/com/example/plugin/paper/Example.java"
+            self.assertTrue(java.exists())
+            content = java.read_text()
+            self.assertIn("com.example.plugin.paper", content)
+            self.assertIn('"example"', content)
+            self.assertIn("example.plugin.admin", content)
+            self.assertEqual(
+                json.loads((output / "project-info.json").read_text())["plugin_name"],
+                "ExamplePlugin",
+            )
+            self.assertIn('name: ExamplePlugin', (output / "plugin-paper/src/main/resources/plugin.yml").read_text())
+
+    def test_existing_output_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "source"
+            root.mkdir()
+            self.fixture(root)
+            output = Path(temp) / "generated"
+            output.mkdir()
+            marker = output / "keep.txt"
+            marker.write_text("keep")
+            with self.assertRaises(FileExistsError):
+                instantiate(root, output, validate(self.args()))
+            self.assertEqual(marker.read_text(), "keep")
+
+
+if __name__ == "__main__":
+    unittest.main()
