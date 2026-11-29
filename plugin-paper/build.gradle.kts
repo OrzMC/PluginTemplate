@@ -15,6 +15,12 @@ val coreMainOutput = project(":plugin-core").extensions
     .get()
     .output
 
+val sourceSetContainer = extensions.getByType<SourceSetContainer>()
+val foliaAcceptanceSourceSet = sourceSetContainer.create("foliaAcceptance").apply {
+    compileClasspath += sourceSetContainer.named("main").get().output
+    compileClasspath += configurations.compileClasspath.get()
+}
+
 dependencies {
     implementation(project(":plugin-core"))
     compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
@@ -36,6 +42,14 @@ tasks.processResources {
 tasks.jar {
     archiveBaseName.set("OrzMCPluginTemplate")
     from(coreMainOutput)
+}
+
+
+tasks.register<Jar>("foliaAcceptanceJar") {
+    dependsOn(foliaAcceptanceSourceSet.classesTaskName)
+    archiveBaseName.set("OrzMCPluginTemplate")
+    archiveClassifier.set("folia-acceptance")
+    from(foliaAcceptanceSourceSet.output)
 }
 
 tasks.withType<Test>().configureEach {

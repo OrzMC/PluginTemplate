@@ -1,0 +1,8 @@
+name: OrzMCFoliaAcceptanceHarness
+version: '0.1.0'
+main: cn.orzmc.template.paper.acceptance.FoliaAcceptanceHarness
+api-version: '26.3'
+folia-supported: true
+depend:
+  - OrzMCPluginTemplate
+description: Disposable Folia scheduler integration harness; never ship with the template.

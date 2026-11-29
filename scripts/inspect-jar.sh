@@ -3,7 +3,7 @@ set -euo pipefail
 
 jar_file="${1:-}"
 if [[ -z "$jar_file" ]]; then
-  jar_file="$(find plugin-paper/build/libs -maxdepth 1 -name '*.jar' -print -quit)"
+  jar_file="$(find plugin-paper/build/libs -maxdepth 1 -name 'OrzMCPluginTemplate-*.jar' ! -name '*-folia-acceptance.jar' ! -name '*-sources.jar' -print -quit)"
 fi
 if [[ ! -f "$jar_file" ]]; then
   echo "Plugin JAR not found: $jar_file" >&2
