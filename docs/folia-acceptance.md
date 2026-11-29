@@ -6,7 +6,7 @@ Verify the same PluginTemplate code on an isolated Folia 26.3 server without pre
 
 ## CI smoke behavior
 
-`scripts/smoke-folia.py` reuses the Paper smoke harness and resolves the latest STABLE Folia 26.3 build through the official PaperMC Fill API v3. It verifies the server download SHA-256 and uses JDK 25.
+`scripts/smoke-folia.py` reuses the Paper smoke harness and resolves the latest STABLE Folia 26.3 build through the official PaperMC Fill API v3. It verifies the server download SHA-256 and uses JDK 25. The workflow also installs a separate, disposable `OrzMCPluginTemplate-folia-acceptance.jar` harness plugin. It depends on the template plugin and exercises the actual `PaperTaskScheduler` adapter against a live server.
 
 Until the release metadata gate is approved, the runner adds `folia-supported: true` only to a disposable copy of the plugin JAR used by the Folia smoke process. The original build artifact is not modified. Evidence records whether the test-only metadata was injected. This allows runtime code to be exercised before the project makes the compatibility declaration.
 
@@ -19,6 +19,7 @@ Run only after the maintainer has accepted the Minecraft EULA and the repository
 ```bash
 python3 scripts/smoke-folia.py \
   --plugin-jar plugin-paper/build/libs/OrzMCPluginTemplate-0.1.0-SNAPSHOT.jar \
+  --harness-jar plugin-paper/build/libs/OrzMCPluginTemplate-folia-acceptance.jar \
   --work-dir /tmp/plugin-template-folia-smoke
 ```
 
@@ -26,13 +27,15 @@ The script creates a disposable server directory, downloads and verifies the lat
 
 ## Additional runtime acceptance
 
-The automated console smoke does not replace the full scheduler matrix. A separate disposable Folia 26.3 runtime must verify:
+The live scheduler harness verifies GlobalRegionScheduler, RegionScheduler (including a region-owned block read), EntityScheduler for a live ArmorStand, AsyncScheduler, and the entity-retirement callback after removing a scheduled entity. The smoke runner waits for `FOLIA_ACCEPTANCE_PASS` before shutting down. The harness JAR is a test-only artifact and is never included in the production template JAR.
+
+The automated smoke still does not replace the full sender/context matrix. A separate disposable Folia 26.3 runtime must verify:
 
 - Player command execution and player reply are routed through the player's entity scheduler.
 - Block command sender replies are routed through the location's region scheduler.
 - Console replies use the global scheduler.
-- Global, region, entity and async one-shot tasks execute in the intended context.
-- Entity retirement cancels pending work and invokes the retirement callback without touching the retired entity.
+- Cross-region entity movement still keeps entity-scheduled work attached to the entity.
+- Module shutdown cancels pending work and the entity-retirement callback never touches the retired entity.
 - Module shutdown cancels pending owned tasks.
 - Configuration reload does not perform filesystem I/O on a region/global tick thread.
 - No thread-ownership exceptions occur when test players operate in separate regions.
