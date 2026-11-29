@@ -23,10 +23,10 @@ GitHub commit comparison is mocked. No network credentials or real GitHub reposi
 ## Run
 
 ```sh
-python3 -m unittest tests.test_registry_multi_project_acceptance -v
+python3 -m unittest discover -s tests -p 'test_registry_multi_project_acceptance.py' -v
 ```
 
-The test also snapshots all non-Git project files, each repository HEAD/worktree status, and the registry JSON before and after the scan. Any mutation fails the test. Repeated source commits must share one comparison request.
+The test snapshots all non-Git project files, each repository HEAD/worktree status, and the registry JSON before and after the scan. Any mutation fails the test. Repeated source commits must share one comparison request.
 
 ## Scope and safety
 
