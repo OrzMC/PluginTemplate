@@ -10,7 +10,7 @@ scripts/init_project.py creates an independent plugin project from this reposito
 - Existing output is never overwritten.
 - Creation is staged in a temporary sibling directory and moved into place only after all transformations succeed.
 - .git, Gradle caches/build outputs, IDE state, virtual environments and dependency directories are excluded.
-- The generated project includes project-info.json with the selected identity.
+- The generated project includes project-info.json with project identity, semantic version, description, author and MIT license metadata.
 - The initializer does not initialize Git, publish releases, access secrets or connect to a Minecraft server.
 
 ## Example
@@ -22,7 +22,10 @@ Preview:
       --project-name "Example Plugin" \
       --plugin-name ExamplePlugin \
       --package-name com.example.plugin \
-      --command-name example
+      --command-name example \
+      --version 1.2.3 \
+      --description "Example Paper plugin" \
+      --author "Example Authors"
 
 Create only after reviewing the preview:
 
@@ -42,7 +45,7 @@ Then validate the generated project:
 
 ## Current identity transformations
 
-- Gradle root project name and artifact basename
+- Gradle root project name, artifact basename and initial version
 - plugin.yml plugin name and CI JAR lookup patterns
 - Java package declarations and matching src/main/java / src/test/java directory trees
 - Brigadier root command literal and /template documentation references
