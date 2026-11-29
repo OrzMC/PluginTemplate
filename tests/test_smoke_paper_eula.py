@@ -5,6 +5,7 @@ import importlib.util
 import os
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -15,6 +16,25 @@ SPEC = importlib.util.spec_from_file_location("smoke_paper", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 smoke_paper = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(smoke_paper)
+
+
+class FoliaTestArtifactTests(unittest.TestCase):
+    def test_folia_metadata_is_added_only_to_disposable_test_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "plugin.jar"
+            destination = root / "folia-test-plugin.jar"
+            with zipfile.ZipFile(source, "w") as archive:
+                archive.writestr("plugin.yml", "name: ExamplePlugin\nmain: example.Plugin\n")
+                archive.writestr("example/Plugin.class", b"test-class")
+
+            changed = smoke_paper.prepare_folia_test_jar(source, destination)
+
+            self.assertTrue(changed)
+            with zipfile.ZipFile(source, "r") as archive:
+                self.assertNotIn("folia-supported: true", archive.read("plugin.yml").decode("utf-8"))
+            with zipfile.ZipFile(destination, "r") as archive:
+                self.assertIn("folia-supported: true", archive.read("plugin.yml").decode("utf-8"))
 
 
 class EulaFailClosedTests(unittest.TestCase):
