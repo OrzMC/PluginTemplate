@@ -30,6 +30,10 @@ Run:
 
 The manifest is copied into generated projects. The initializer's package-path substitution updates managed Java path patterns to the project's package namespace.
 
+## Apply design
+
+The transactional apply architecture and staged rollout are specified in [upgrade-apply-design.md](upgrade-apply-design.md). P5.4a proves local merge/staging in temporary repositories before P5.4b enables remote branch push and PR creation.
+
 ## Out of scope
 
-This stage validates the ownership contract only. It does not yet fetch remote template versions, calculate three-way diffs, or modify generated projects. Those capabilities must be implemented and tested separately.
+The current read-only planner does not fetch repositories, create branches, write files, apply patches, delete files or resolve conflicts. Apply capabilities are being implemented as separately tested increments.
