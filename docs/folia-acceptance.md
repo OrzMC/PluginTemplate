@@ -85,3 +85,6 @@ Remaining live acceptance gaps are sender-specific: a player command's response 
 - The Folia smoke runner reports `folia_scheduler_harness: true`, clean shutdown and process exit code 0.
 
 Still pending: interactive player command reply, command-block sender reply, and final validation with the real plugin descriptor declaring Folia support.
+
+
+For the remaining player and command-block sender checks, follow the [interactive acceptance handoff](folia-interactive-acceptance-handoff.md).
