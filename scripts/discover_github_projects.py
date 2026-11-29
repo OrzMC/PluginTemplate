@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import quote
@@ -34,7 +35,10 @@ def run_gh_api(endpoint: str, paginate: bool = False) -> Any:
     if paginate:
         command.extend(["--paginate", "--slurp"])
     command.append(endpoint)
-    result = subprocess.run(command, check=False, capture_output=True, text=True, timeout=60)
+    try:
+        result = subprocess.run(command, check=False, capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired as exc:
+        raise GitHubCLIError("GitHub API request timed out") from exc
     if result.returncode != 0:
         match = re.search(r"HTTP\s+(\d{3})", result.stderr)
         status_code = int(match.group(1)) if match else None
@@ -221,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if shutil.which("gh") is None:
             raise ValueError("GitHub CLI (gh) is not installed")
-        registry_path = __import__("pathlib").Path(args.registry)
+        registry_path = Path(args.registry)
         if registry_path.is_symlink():
             raise ValueError("registry must be a regular file, not a symbolic link")
         registry = validate_registry(load_json_object(registry_path, "registry"))
