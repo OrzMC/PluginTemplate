@@ -32,7 +32,7 @@ P2.0 架构设计见 [docs/p2-runtime-design.md](p2-runtime-design.md)。建议�
 
 ## P4 — Initialization and release
 
-- [ ] Parameterized project/package/command identity and dry-run initializer
+- [x] Parameterized project/package/command identity and dry-run/apply initializer with safe output handling and Python regression tests (scripts/init-project.py, docs/initializer.md)
 - [ ] GitHub Release; optional Hangar/Modrinth publish
 
 ## P5 — Safe evolution
