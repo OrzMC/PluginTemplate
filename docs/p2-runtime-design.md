@@ -1,7 +1,7 @@
 # P2 Runtime Architecture Design
 
-> Status: P2.1–P2.4 merged; P2.5 region-aware scheduler adapter and async command reload implementation in progress
-> Updated: 2026-11-27
+> Status: P2.1–P2.5 merged; P2.6 thread-safety audit and P2.7 complete Paper/Folia runtime acceptance remain open
+> Updated: 2026-11-29
 > Scope: PluginTemplate only. `OrzMC/RealTime` and `OrzMC/OrzMCPlugin` remain read-only references.
 
 ## 1. Goals and non-goals
@@ -202,7 +202,7 @@ PR build/unit tests remain available regardless of the EULA gate. Nightly latest
 | P2.6 | Folia thread-safety audit and regression tests | Pending: platform API call-site audit, lifecycle/cancellation races, command sender context and async-state safety |
 | P2.7 | Folia 26.3 runtime acceptance | Pending: isolated Folia smoke and full Paper/Folia acceptance matrix; no support claim before all pass |
 
-P2.5 keeps scheduling in the Paper adapter because no platform-independent Core use case currently needs to request scheduling. The adapter uses the Paper 26.3 region-aware scheduler family on both Paper and Folia: global, region, entity and async. It does not use the legacy BukkitScheduler. Configuration reload I/O runs asynchronously and sender responses return to the sender's entity/global context.
+P2.5 is merged. Scheduling remains in the Paper adapter because no platform-independent Core use case currently needs to request scheduling. The adapter uses the Paper 26.3 region-aware scheduler family on both Paper and Folia: global, region, entity and async. It does not use the legacy BukkitScheduler. Configuration reload I/O runs asynchronously and sender responses return to the sender's entity, block-region or console-global context. MockBukkit adapter tests and Paper/Folia console smoke passed; full player/region/retirement acceptance remains open.
 
 The order intentionally puts resource ownership before listeners and scheduler tasks: later runtime features must use the same lifecycle cleanup mechanism.
 
