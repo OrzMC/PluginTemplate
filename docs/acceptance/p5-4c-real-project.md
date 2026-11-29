@@ -11,8 +11,8 @@ evidence of the executed run lives outside every repository.
 | Template baseline | `2edf640` (`template.version` 1.0.0; no release tag exists, limitation recorded) |
 | Base / target snapshots | `5dd16a2` (1.0.0 + test-only fixture) / `ba257ae` (1.0.1) |
 | Generated project | `57e1dee` initial, `02aa696` after user edits |
-| Acceptance repository | `OrzMC/PluginTemplateAcceptance-2` (run 1 repo cannot be deleted with the current token: missing `delete_repo` scope) |
-| PR | `OrzMC/PluginTemplateAcceptance-2#2` — open, unmerged, head `2aded86` |
+| Acceptance repository | disposable private repository created for this run and **deleted by the maintainer on 2026-11-29** after the evidence was reviewed (run 1's repository was deleted the same way; its PR had been closed, never merged) |
+| Upgrade PR | opened, **never merged**, head `2aded86`; 3 allowlist files, `+7/-2`; the PR and its CI logs disappeared with the repository, so this document and the matrix below are the durable record |
 
 Result: preflight `ready`; planner `unchanged 52 / conflict 1 (merged) / add 1 / delete_candidate 1 /
 update 1` with **no false `user_modified`**; staging bundle external with 3 staged files and unchanged
@@ -274,3 +274,5 @@ P5.4c passes only when the happy path and all required negative/recovery cases h
 ## Cleanup
 
 After evidence has been reviewed and retained, close (do not merge) the disposable acceptance PR, then delete only the disposable acceptance repository and temporary workspace if the operator explicitly chooses to do so. Preserve evidence. Never run broad `git clean`, `rm -rf`, or branch deletion commands against a non-disposable path.
+
+Both disposable repositories from the 2026-11-29 runs were deleted this way: the PRs were closed or left unmerged, the raw evidence (preflight/planner JSON, staging report, dry-run output, PR diff, CI check lists, per-case negative logs, before/after `git status`) was retained outside every repository, and only the summaries in this document and in `docs/plugin-template/status.md` are versioned.

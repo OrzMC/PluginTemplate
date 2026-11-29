@@ -32,6 +32,26 @@ The manifest is copied into generated projects. The initializer's package-path s
 
 ## Apply design
 
+## Automation decision (2026-11-29)
+
+Automated upgrades are **all-or-nothing**: either the whole chain runs unattended (plan → stage →
+validate → push → open PR → merge on green CI), or the chain stays manual (current state). A
+half-automated variant ("open PRs automatically but never merge") is explicitly rejected — it was
+considered and dropped because it only moves review load without removing the failure modes.
+
+Current decision: **automation is not enabled.** Manual `planner → staging → publisher` plus human
+review is the supported path until all of the following hold:
+
+1. the template has stable semantic-version tags (release workflow triggers on `v*` tags);
+2. at least one real downstream project has completed several manual upgrades with zero post-merge
+   hotfixes, and there is a documented rollback path per project;
+3. the validation stage can catch semantic regressions, not only compilation/test failures;
+4. an opt-in mechanism, an "existing open PR" guard, failure alerting, and a single-owner credential
+   story (per-repository `GITHUB_TOKEN` via `repository_dispatch`, no cross-repository PAT) are in place.
+
+If automation is enabled later, all four gates ship in the same change; shipping a subset counts as
+the rejected half-automated variant.
+
 The transactional apply architecture and staged rollout are specified in [upgrade-apply-design.md](upgrade-apply-design.md). P5.4a proves local merge/staging in temporary repositories before P5.4b enables remote branch push and PR creation.
 
 ## Out of scope
