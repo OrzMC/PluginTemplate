@@ -105,8 +105,12 @@ def validate_bundle(bundle: Path, project: Path) -> tuple[dict, list[str]]:
         rel = safe_relative_path(relative)
         if action_by_path.get(relative) not in {"add", "merge"}:
             raise ValueError(f"staged path is not an approved add/merge operation: {relative}")
-        path = bundle / rel
-        if path.is_symlink() or not path.is_file():
+        path = bundle
+        for part in rel.parts:
+            path = path / part
+            if path.is_symlink():
+                raise ValueError(f"staged payload has a symlink component: {relative}")
+        if not path.is_file():
             raise ValueError(f"staged payload is missing or unsafe: {relative}")
         if bundle not in path.resolve(strict=True).parents:
             raise ValueError(f"staged payload escapes bundle: {relative}")
@@ -194,10 +198,24 @@ def publish(
     auth = subprocess.run(["gh", "auth", "status"], check=False, capture_output=True, text=True)
     if auth.returncode != 0:
         raise ValueError("GitHub CLI is not authenticated; run gh auth login before --publish")
+    gh_repo = subprocess.run(
+        ["gh", "repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"],
+        cwd=project,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if gh_repo.returncode != 0 or not gh_repo.stdout.strip():
+        raise ValueError("GitHub CLI could not resolve the repository for origin")
+    origin = git(project, "remote", "get-url", "origin")
+    match = re.search(r"(?:github\.com[:/])([^/]+/[^/]+?)(?:\.git)?$", origin)
+    if not match or match.group(1).lower() != gh_repo.stdout.strip().lower():
+        raise ValueError("origin URL does not match the GitHub repository selected by gh")
 
     parent = Path(tempfile.mkdtemp(prefix="orzmc-template-upgrade-"))
     worktree = parent / "checkout"
     created = False
+    push_attempted = False
     pushed = False
     try:
         git(project, "worktree", "add", "-b", branch, str(worktree), base_branch)
@@ -237,6 +255,7 @@ def publish(
             worktree, "commit", "-m",
             f"chore: upgrade template {report['from_version']} to {report['to_version']}",
         )
+        push_attempted = True
         git(project, "push", "-u", "origin", branch)
         pushed = True
 
@@ -260,9 +279,9 @@ def publish(
         shutil.rmtree(parent, ignore_errors=True)
         return url
     except Exception:
-        if created and not pushed:
+        if created and not push_attempted:
             remove_unpublished_worktree(project, worktree, branch, parent)
-        elif created and pushed:
+        elif created and push_attempted:
             print(
                 f"Recovery: remote branch {branch} was pushed. Preserve worktree at {worktree} "
                 "and create the PR manually if needed.",
