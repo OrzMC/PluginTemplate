@@ -25,4 +25,4 @@ The planner normalizes only known initializer substitutions (package, plugin nam
 
 It is strictly read-only: it does not fetch repositories, create branches, write files, apply patches, delete files or resolve conflicts. Paths absent from the managed-path allowlist remain user-owned and are not considered.
 
-The next implementation stage is specified in [the transactional PR-only apply design](upgrade-apply-design.md). The apply engine must consume a reviewed report, use a three-way merge, stop on every conflict and open a human-reviewed PR. Automatic apply remains disabled.
+The transactional apply safety contract is specified in [upgrade-apply-design.md](upgrade-apply-design.md). P5.4a provides local-only three-way merge and external staging; it does not modify the generated project or publish branches. Run `python3 scripts/prepare_template_upgrade.py --help` for its interface. Remote worktree/push/PR creation remains disabled until P5.4b. Automatic merge remains disabled.
