@@ -142,5 +142,63 @@ class UpgradePrPublisherTests(unittest.TestCase):
         self.assertIn("never merged automatically", body)
 
 
+    def test_publish_uses_isolated_worktree_and_keeps_primary_checkout_clean(self):
+        bare = self.root / "remote.git"
+        subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True)
+        git(
+            self.project,
+            "config",
+            f"url.file://{bare.as_posix()}.insteadOf",
+            "https://github.com/example/generated-plugin.git",
+        )
+
+        fake_bin = self.root / "fake-bin"
+        fake_bin.mkdir()
+        gh = fake_bin / "gh"
+        gh.write_text(
+            "#!/usr/bin/env python3\n"
+            "import sys\n"
+            "args = sys.argv[1:]\n"
+            "if args[:2] == ['auth', 'status']:\n"
+            "    raise SystemExit(0)\n"
+            "if args[:2] == ['repo', 'view']:\n"
+            "    print('example/generated-plugin')\n"
+            "    raise SystemExit(0)\n"
+            "if args[:2] == ['pr', 'create']:\n"
+            "    print('https://github.com/example/generated-plugin/pull/123')\n"
+            "    raise SystemExit(0)\n"
+            "raise SystemExit(9)\n",
+            encoding="utf-8",
+        )
+        gh.chmod(0o755)
+
+        import os
+        from unittest.mock import patch
+        from open_template_upgrade_pr import publish
+
+        report, files = validate_bundle(self.bundle, self.project)
+        with patch.dict(os.environ, {"PATH": f"{fake_bin}:{os.environ['PATH']}"}):
+            url = publish(
+                self.project,
+                self.bundle,
+                report,
+                files,
+                "template-upgrade/1.1.0",
+                "main",
+                "chore: upgrade template 1.0.0 to 1.1.0",
+                "python -c pass",
+            )
+
+        self.assertEqual(url, "https://github.com/example/generated-plugin/pull/123")
+        self.assertEqual(git(self.project, "branch", "--show-current"), "main")
+        self.assertEqual(git(self.project, "status", "--porcelain"), "")
+        remote_ref = subprocess.run(
+            ["git", "--git-dir", str(bare), "show-ref", "--verify", "--quiet", "refs/heads/template-upgrade/1.1.0"],
+            check=False,
+        )
+        self.assertEqual(remote_ref.returncode, 0)
+        self.assertEqual((self.project / "scripts/tool.txt").read_text(encoding="utf-8"), "value=1\n")
+
+
 if __name__ == "__main__":
     unittest.main()
