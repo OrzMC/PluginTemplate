@@ -25,10 +25,10 @@ P2.0 架构设计见 [docs/p2-runtime-design.md](p2-runtime-design.md)。建议�
 
 - [x] Paper 26.3 MockBukkit integration tests for Listener ownership and Paper YAML config store round-trip/backup/atomic replacement; skipped tests fail the build and JUnit XML/HTML reports are retained (PR #17 and PR #25; Paper API test runtime pinned to MockBukkit's matching build)
 - [x] Real Paper smoke runner + EULA-gated GitHub Actions job; real Paper smoke runs passed repeatedly (CI Runs #61–#65 and later CI runs)
-- [x] Daily latest-STABLE Paper 26.3 workflow implemented; first scheduled execution pending ([nightly workflow](../.github/workflows/nightly-paper.yml), [operations](nightly-paper.md))
+- [x] Daily latest-STABLE Paper 26.3 workflow implemented and first scheduled execution verified on 2026-11-28 (Run #46136136828; Paper 26.3 build 263; Java 25; isolated smoke and evidence upload successful) ([nightly workflow](../.github/workflows/nightly-paper.yml), [operations](nightly-paper.md))
 - [x] At least 19 successful real Paper smoke runs; startup timeout, command-response timeout, EULA denial and forced process cleanup covered by regression tests (PR #14/#15)
 - [x] Add advanced CodeQL Java/Kotlin analysis workflow with manual Gradle build, PR/main/weekly triggers and fork-safe SARIF upload (PR #24, first PR scan successful)
-- [ ] Verify repository-level Dependency graph, Dependabot alerts/security updates, Secret scanning and push protection settings ([security guide](security.md)); automated dependency submission and weekly version updates are implemented in PR #19
+- [ ] Enable repository-level Dependency graph, then rerun Dependency Submission; Run #45968683137 generated the Gradle snapshot successfully but GitHub rejected submission because Dependency graph is disabled. Also verify Dependabot alerts/security updates, Secret scanning and push protection settings ([security guide](security.md)); automated dependency submission and weekly version updates are implemented in PR #19
 
 ## P4 — Initialization and release
 

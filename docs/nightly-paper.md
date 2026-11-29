@@ -49,4 +49,4 @@ The normal PR/push CI runs `python3 -m unittest discover -s tests -p 'test_*.py'
 - command response timeout;
 - startup failure followed by graceful `stop`, then `terminate`, then `kill` when the process remains unresponsive.
 
-The first scheduled nightly execution is still pending; the workflow implementation and the PR-triggered Paper smoke are separate validations. Do not describe the scheduled workflow as operationally verified until its first scheduled or manually dispatched run succeeds.
+First scheduled execution verified: 2026-11-28, GitHub Actions Run [#46136136828](https://github.com/OrzMC/PluginTemplate/actions/runs/46136136828) (`event: schedule`, conclusion: success). It resolved Paper 26.3 STABLE build 263, verified SHA-256 `949a1b05063d5bfd9ca324509d1d4726f2051e5bc81bc5f6f5d96f56f3a6e392`, built with Java 25, started the isolated server, passed plugin/command/reload/clean-shutdown checks, and uploaded a 5,170-byte evidence artifact. This establishes the first scheduled end-to-end run; continue monitoring subsequent daily runs.
