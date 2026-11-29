@@ -214,9 +214,14 @@ def plan_projects(discovery: dict[str, Any], drift: dict[str, Any],
                 continue
             current_head = git(project_root, "rev-parse", "--verify", "HEAD")
             current_status = git(project_root, "status", "--porcelain", "--untracked-files=all")
-            if current_status or current_head != git_state.get("head"):
+            if current_status:
                 record["status"] = "blocked"
-                record["reason"] = "project worktree changed after Registry scan"
+                record["reason"] = "project worktree is dirty after Registry scan"
+                results.append(record)
+                continue
+            if current_head != git_state.get("head"):
+                record["status"] = "blocked"
+                record["reason"] = "project HEAD changed after Registry scan"
                 results.append(record)
                 continue
 
