@@ -15,7 +15,7 @@
 | Module lifecycle | `ModuleManager` and `ResourceScope` own startup/shutdown resources | Core lifecycle is platform-neutral; scope synchronization protects its registry, not arbitrary module state |
 | Scheduler adapter | `PaperTaskScheduler` uses global, region, entity and async schedulers | MockBukkit covers all four paths; Paper 26.3 build 263 and Folia 26.3 build 29 console smoke passed; player/region/retirement matrix remains pending |
 | Commands | Paper Lifecycle API / Brigadier; reads immutable current config and sends a message to the command sender | Commands execute in the sender's owning context; do not move sender access to async work |
-| Configuration | Core config state is atomically published; reload I/O runs through AsyncScheduler | Sender responses return through EntityScheduler, RegionScheduler (block sender), or GlobalRegionScheduler (console); runtime smoke verifies console reload |
+| Configuration | Core config state is atomically published; reload I/O runs through AsyncScheduler; YAML store captures data-folder path at construction and performs file-only operations afterward | Sender responses return through EntityScheduler, RegionScheduler (block sender), or GlobalRegionScheduler (console); runtime smoke verifies console reload |
 | Events/listeners | No feature listener registrations or world/entity/block handlers in current sample | No event-specific region assumptions found in the current sample |
 | Shared mutable state | No plugin-owned mutable gameplay state in current sample; config snapshot is immutable/atomically published | Future modules must explicitly own and synchronize shared state |
 
@@ -81,3 +81,32 @@ No delayed/repeating abstraction is added until a concrete feature requires expl
 - The Folia support metadata remains absent until all required runtime evidence exists.
 - No EULA bypass: the existing `MINECRAFT_EULA_ACCEPTED=true` authorization gate remains mandatory for automated server startup.
 - Do not publish marketplace versions from feature branches or pull requests.
+
+
+## Thread ownership review (P2.6)
+
+### Confirmed from current source
+
+- A source scan of all Java main sources found no remaining `BukkitScheduler`, `Bukkit.getScheduler()`, `runTask`, `runTaskAsynchronously`, `isPrimaryThread`, world lookup, block lookup, or online-player iteration in production code.
+- `plugin-core` remains platform-neutral: it imports only JDK types and publishes immutable `TemplateSettings` snapshots through `AtomicReference`.
+- `ConfigService.load/reload` is synchronized, so concurrent reloads are serialized; readers only access the immutable active snapshot.
+- `PaperYamlConfigStore` now captures the plugin data-folder path during construction. Async reload performs file/YAML operations only; if the file is missing it throws and lets `ConfigService` handle default initialization, rather than calling `JavaPlugin.saveResource` from an async thread.
+- Command entry callbacks read immutable config and message the sender while still in the sender's command context. Reload captures an entity scheduler or block location before leaving that context; the async callback touches only config, logging and the captured scheduler; the final message is sent from entity/region/global scheduler context.
+- Current sample modules have no mutable gameplay state, world/block/entity listeners, or cross-region collections. Future modules must document ownership and use the corresponding scheduler for platform state.
+- `PaperListenerRegistrar` only registers/unregisters listeners. Listener implementations remain responsible for using the region/entity context of each event; there are no sample gameplay listeners to audit yet.
+
+### Regression coverage
+
+- MockBukkit tests exercise GlobalRegionScheduler, RegionScheduler, EntityScheduler and AsyncScheduler adapter paths.
+- Entity removal test verifies pending entity work is not run and the retirement callback is invoked.
+- Async scheduler test asserts the work does not execute on the primary thread.
+- Core tests cover task cancellation before adapter attachment, late attachment after completion, and run-after-cancel prevention.
+- Paper 26.3 and Folia 26.3 console smoke verifies plugin startup, command, async config reload, clean shutdown.
+
+### Remaining P2.6/P2.7 gaps
+
+- Verify a live player command's final response on Folia and exercise entity scheduling after the player crosses region boundaries.
+- Verify block-command response on the block's owning region.
+- Verify retirement callback behavior on real Folia, including plugin shutdown racing with entity retirement.
+- Capture and inspect Folia logs for thread-ownership/region violations during those cases.
+- Only after these checks pass may the real plugin descriptor gain `folia-supported: true`.
