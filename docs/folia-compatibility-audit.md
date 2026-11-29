@@ -111,3 +111,12 @@ No delayed/repeating abstraction is added until a concrete feature requires expl
 - Verify retirement callback behavior on real Folia, including plugin shutdown racing with entity retirement.
 - Capture and inspect Folia logs for thread-ownership/region violations during those cases.
 - Only after these checks pass may the real plugin descriptor gain `folia-supported: true`.
+
+
+### Remaining P2.6/P2.7 gaps
+
+- [x] Live Folia harness verifies entity retirement callback and captured EntityScheduler continuity after `teleportAsync` moves the entity across a region boundary (CI #46266576646).
+- [ ] Verify a live player command's final response on Folia through EntityScheduler.
+- [ ] Verify block-command response on the block's owning region through RegionScheduler.
+- [ ] Capture and inspect Folia logs for thread-ownership/region violations during player/block sender cases.
+- [ ] Only after these sender-context checks pass may the real plugin descriptor gain `folia-supported: true`.
