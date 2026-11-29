@@ -1,6 +1,6 @@
 # Read-only Project Registry
 
-P5.5.2 introduces an explicit, local-first inventory. It does not search GitHub, fetch repositories, modify projects, create branches or initiate upgrades. Remote discovery is deliberately deferred until authorization scope and repository ownership rules are specified.
+P5.5.2 introduces an explicit, local-first inventory. It does not search GitHub, fetch repositories, modify projects, create branches or initiate upgrades. Remote discovery is provided by the separate [GitHub discovery command](github-project-discovery.md), which requires explicit organization and visibility arguments.
 
 ## Registry input
 
@@ -35,7 +35,7 @@ Example workspace layout:
           project-info.json
           .git/
 
-The scanner reads template-manifest.json, project-info.json and Git metadata. It reports template identity/version, provenance, project UUID, current HEAD and whether the checkout is clean. It never prints changed file paths, only a dirty-entry count.
+The local scanner reads template-manifest.json, project-info.json and Git metadata. For remote discovery of repositories visible to the authenticated GitHub CLI identity, use scripts/discover_github_projects.py; it does not clone or write repositories. It reports template identity/version, provenance, project UUID, current HEAD and whether the checkout is clean. It never prints changed file paths, only a dirty-entry count.
 
 ## Status meanings
 
