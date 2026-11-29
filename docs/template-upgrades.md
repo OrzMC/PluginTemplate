@@ -37,3 +37,8 @@ The transactional apply architecture and staged rollout are specified in [upgrad
 ## Out of scope
 
 The current read-only planner does not fetch repositories, create branches, write files, apply patches, delete files or resolve conflicts. Apply capabilities are being implemented as separately tested increments.
+
+
+## Local upgrade to a review PR
+
+See [the transactional apply guide](upgrade-apply-design.md) for the full P5.4 workflow. It requires a local base and target template Git checkout, produces a staging bundle outside the generated project, and only creates a remote branch/PR when the final command includes the explicit `--publish` flag. No files are written into the primary project checkout.
