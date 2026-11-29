@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run an isolated, disposable Paper smoke test for the current plugin artifact."""
+"""Run an isolated, disposable Server smoke test for the current plugin artifact."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def download_paper(version: str, build_number: int | None, expected_sha256: str 
         raise RuntimeError("PaperMC API response is missing the server download URL or SHA-256")
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https" or parsed.hostname != "fill-data.papermc.io":
-        raise RuntimeError(f"Refusing unexpected Paper download URL: {url}")
+        raise RuntimeError(f"Refusing unexpected server download URL: {url}")
 
     expected_sha256 = expected_sha256 or published_sha256
     if published_sha256.lower() != expected_sha256.lower():
@@ -79,11 +79,11 @@ def download_paper(version: str, build_number: int | None, expected_sha256: str 
     actual_sha256 = digest.hexdigest()
     if actual_sha256.lower() != expected_sha256.lower():
         destination.unlink(missing_ok=True)
-        raise RuntimeError(f"Paper JAR SHA-256 mismatch: expected {expected_sha256}, got {actual_sha256}")
+        raise RuntimeError(f"Server JAR SHA-256 mismatch: expected {expected_sha256}, got {actual_sha256}")
 
     return {
         "version": version,
-        "build": build_number,
+        "build": build.get("id"),
         "channel": build.get("channel"),
         "download_url": url,
         "sha256": actual_sha256,
@@ -286,7 +286,7 @@ def main() -> int:
         report = run_smoke(args)
     except Exception as error:
         report = {"status": "failed", "error": f"{type(error).__name__}: {error}"}
-        print(f"Paper smoke failed: {report['error']}", file=sys.stderr)
+        print(f"Server smoke failed: {report['error']}", file=sys.stderr)
         print("\n".join(tail(args.work_dir.resolve() / "logs" / "server.log").splitlines()), file=sys.stderr)
     finally:
         args.work_dir.resolve().mkdir(parents=True, exist_ok=True)
