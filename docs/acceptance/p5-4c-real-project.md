@@ -151,7 +151,7 @@ python3 "$TEMPLATE/scripts/plan_template_upgrade.py" \
   --format json | tee "$WORK/planner-report.json"
 ```
 
-Expected classifications include: the jointly edited managed file as an update/merge candidate (not a conflict because edits are non-overlapping), the target-added managed file as add, the target-removed file as delete-candidate, protected paths as protected, and unlisted user-owned files absent from the plan. Planner execution must not change any checkout.
+Expected classifications: the jointly edited managed file as `conflict` (also the merge candidate — the edits are non-overlapping, so the staging step merges them), the target-added managed file as `add`, the target-removed file as `delete_candidate`, and unlisted user-owned files absent from the plan. `protected` entries only appear when a managed pattern also matches a protected pattern; the shipped manifest has no such overlap. Planner execution must not change any checkout.
 
 Prepare an external staging bundle:
 

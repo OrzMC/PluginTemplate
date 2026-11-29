@@ -21,7 +21,9 @@ JSON report:
       --project ../MyPlugin \
       --format json
 
-The planner normalizes only known initializer substitutions (package, plugin name, command, permission namespace and description) before comparing project files with the old baseline. It classifies managed files as update, add, already-current, user-modified, conflict, delete-candidate or protected.
+The planner reverses exactly the initializer substitutions (package, plugin name, project title, project slug, command, permission namespace, version, description and author) before comparing project files with the old baseline; both directions share `scripts/template_identity.py`. It classifies managed files as update, add, already-current, user-modified, conflict, delete-candidate or protected.
+
+`conflict` means "both the project and the target changed this managed file"; it is the merge candidate. `scripts/prepare_template_upgrade.py` then performs the actual three-way text merge, so non-overlapping edits merge cleanly while overlapping edits abort the whole preparation. A `protected` entry only appears when a managed pattern also matches a protected pattern; the shipped manifest has no such overlap, so plans normally contain no protected entries.
 
 It is strictly read-only: it does not fetch repositories, create branches, write files, apply patches, delete files or resolve conflicts. Paths absent from the managed-path allowlist remain user-owned and are not considered.
 

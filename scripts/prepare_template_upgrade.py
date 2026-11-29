@@ -15,7 +15,7 @@ import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 
-from init_project import REPLACEMENTS
+import template_identity
 from plan_template_upgrade import build_plan
 
 
@@ -63,10 +63,7 @@ def render_template_bytes(source: Path, values: dict[str, str]) -> bytes:
         content = raw.decode("utf-8")
     except UnicodeDecodeError:
         return raw
-    for old, new in REPLACEMENTS:
-        replacement = new.format(**values)
-        content = content.replace(old, replacement)
-    return content.encode("utf-8")
+    return template_identity.render(content, values).encode("utf-8")
 
 
 def merge_text(base: bytes, project: bytes, target: bytes, path: str) -> bytes:
