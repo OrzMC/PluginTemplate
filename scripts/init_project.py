@@ -79,7 +79,7 @@ def package_moves(root: Path, package_name: str) -> list[tuple[Path, Path]]:
     target = Path(*package_name.split("."))
     moves = []
     for source in root.glob("*/src/*/java/cn/orzmc/template"):
-        destination = source.parent / target
+        destination = source.parents[2] / target
         if source.exists() and source != destination:
             moves.append((source, destination))
     return moves
@@ -117,7 +117,7 @@ def instantiate(source: Path, output: Path, values: dict[str, str]) -> None:
                 raise FileExistsError(f"package destination already exists: {new}")
             old.rename(new)
             parent = old.parent
-            java_root = old.parents[3]
+            java_root = old.parents[2]
             while parent != java_root and parent.exists():
                 try:
                     parent.rmdir()
