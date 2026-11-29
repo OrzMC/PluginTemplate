@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-\${{ github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -37,11 +37,11 @@ jobs:
         id: version
         shell: bash
         env:
-          MANUAL_VERSION: \${{ inputs.version }}
+          MANUAL_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            version="\${GITHUB_REF_NAME#v}"
+            version="${GITHUB_REF_NAME#v}"
           else
             version="$MANUAL_VERSION"
           fi
@@ -54,7 +54,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon clean check build "-Pversion=\${{ steps.version.outputs.value }}"
+          ./gradlew --no-daemon clean check build "-Pversion=${{ steps.version.outputs.value }}"
           jar_file="$(find plugin-paper/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' -print -quit)"
           test -n "$jar_file"
           bash scripts/inspect-jar.sh "$jar_file"
@@ -63,7 +63,7 @@ jobs:
           echo "checksum=$jar_file.sha256" >> "$GITHUB_OUTPUT"
           {
             echo "### Release package"
-            echo "- Version: \${{ steps.version.outputs.value }}"
+            echo "- Version: ${{ steps.version.outputs.value }}"
             echo "- JAR: $(basename "$jar_file")"
             echo "- SHA-256: $(cut -d ' ' -f 1 "$jar_file.sha256")"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -71,20 +71,20 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: plugin-release-\${{ steps.version.outputs.value }}
+          name: plugin-release-${{ steps.version.outputs.value }}
           path: |
-            \${{ steps.package.outputs.jar }}
-            \${{ steps.package.outputs.checksum }}
+            ${{ steps.package.outputs.jar }}
+            ${{ steps.package.outputs.checksum }}
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            "\${{ steps.package.outputs.jar }}" \
-            "\${{ steps.package.outputs.checksum }}" \
+            "${{ steps.package.outputs.jar }}" \
+            "${{ steps.package.outputs.checksum }}" \
             --title "$GITHUB_REF_NAME" \
             --generate-notes
