@@ -100,26 +100,68 @@ bash scripts/inspect-jar.sh
 
 Verify `template-manifest.json` has template ID `org.orzmc.paper-plugin` and version `1.0.0`. Record the generated project HEAD as `project_initial_commit`.
 
-## B. Add user changes and prepare target-template fixtures
+## B. Prepare the fixture snapshots, then generate the project
 
-In the generated project, make and commit these changes:
+Prepare the base snapshot before project initialization. In `$BASE`, add a harmless managed fixture file at `scripts/p5-4c-obsolete-fixture.txt` and add that exact path to `managed_paths` in `template-manifest.json`. Commit this as a test-only baseline commit. Keep `template.version` at `1.0.0`.
+
+Create the target snapshot from that committed base snapshot (not from a different unrelated history). In `$TARGET`:
+
+- Bump `template.version` in `template-manifest.json` to `1.0.1`.
+- Make a small, non-overlapping edit to a managed text file that the generated project will also edit.
+- Add `scripts/p5-4c-added-fixture.txt` and add its exact path to `managed_paths`.
+- Delete `scripts/p5-4c-obsolete-fixture.txt` and remove its path from `managed_paths`.
+- Commit all target fixture changes. Do not add fixture-only changes to the real template repository.
+
+Now initialize the project from the committed `$BASE` snapshot. Preview first; then explicitly apply:
+
+```bash
+python3 "$BASE/scripts/init_project.py" \\
+  --output "$PROJECT" \\
+  --project-name "Plugin Template Acceptance" \\
+  --plugin-name PluginTemplateAcceptance \\
+  --package-name com.example.acceptance \\
+  --command-name acceptance \\
+  --version 1.0.0 \\
+  --description "Disposable P5.4c template upgrade acceptance project" \\
+  --author "OrzMC Acceptance"
+
+python3 "$BASE/scripts/init_project.py" \\
+  --output "$PROJECT" \\
+  --project-name "Plugin Template Acceptance" \\
+  --plugin-name PluginTemplateAcceptance \\
+  --package-name com.example.acceptance \\
+  --command-name acceptance \\
+  --version 1.0.0 \\
+  --description "Disposable P5.4c template upgrade acceptance project" \\
+  --author "OrzMC Acceptance" \\
+  --apply
+```
+
+Initialize Git in the generated directory, commit the complete generated project, and create a new empty private or public disposable GitHub repository named `PluginTemplateAcceptance`. Add it as `origin` and push the initial branch. Do not reuse an existing project repository.
+
+```bash
+cd "$PROJECT"
+git init -b main
+git add .
+git diff --cached --check
+git commit -m "chore: generate template acceptance project v1.0.0"
+git remote add origin https://github.com/OrzMC/PluginTemplateAcceptance.git
+gh repo view --json nameWithOwner -q .nameWithOwner
+git push -u origin main
+./gradlew --no-daemon clean check build
+bash scripts/inspect-jar.sh
+```
+
+Verify `template-manifest.json` has template ID `org.orzmc.paper-plugin` and version `1.0.0`. Record the generated project HEAD as `project_initial_commit`.
+
+Next, in the generated project, make and commit these user changes:
 
 - Change a non-managed application file or add a new application file. This must survive the upgrade unchanged.
-- Make a small, non-overlapping edit to one managed text file that the target template will also update. Use a managed file listed in `template-manifest.json`; keep the user edit on a different line/section from the target edit.
+- Make a small, non-overlapping edit to the same managed text file changed by the target snapshot, on a different line/section from the target edit.
 - Add a separate user-owned file containing a unique marker such as `USER_OWNED_ACCEPTANCE_MARKER`.
 - Do not modify protected paths or add credentials.
 
-In the target template snapshot, create a controlled version `1.0.1` fixture:
-
-- Bump `template.version` in `template-manifest.json` to `1.0.1`.
-- Make a non-overlapping edit to the same managed file changed by the project.
-- Add a small managed fixture file under `scripts/` and add its exact path to `managed_paths`.
-- Add a second managed fixture file to the base snapshot first, include it in the base manifest, then delete it from the target snapshot. This must appear as a delete candidate and must not be deleted from the generated project.
-- Commit all target fixture changes. Do not add fixture-only changes to the real template repository.
-
-For a repeatable baseline, prepare the base snapshot's fixture-only obsolete file and manifest entry before initializing the generated project, then regenerate the disposable project from that committed base. The generated project's manifest version must remain `1.0.0`. Record both snapshot SHAs and both manifests.
-
-After committing the user edits, push the project branch to the disposable repository. Confirm all three Git worktrees are clean before staging.
+Push the user-edit commit to the disposable repository. Confirm the base, target, and project Git worktrees are clean. Record both snapshot SHAs and the user-edit project SHA. The base and target snapshots must share ancestry, and the generated project's manifest must still say `1.0.0`.
 
 ## C. Planner and staging acceptance
 
