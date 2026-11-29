@@ -35,8 +35,7 @@ The automated smoke still does not replace the full sender/context matrix. A sep
 - Block command sender replies are routed through the location's region scheduler.
 - Console replies use the global scheduler.
 - Cross-region entity movement still keeps entity-scheduled work attached to the entity.
-- Module shutdown cancels pending work and the entity-retirement callback never touches the retired entity.
-- Module shutdown cancels pending owned tasks.
+- Module shutdown cancels pending owned tasks; the entity-retirement callback never touches the retired entity.
 - Configuration reload does not perform filesystem I/O on a region/global tick thread.
 - No thread-ownership exceptions occur when test players operate in separate regions.
 - Plugin disable and server shutdown complete normally.
