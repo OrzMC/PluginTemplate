@@ -41,7 +41,7 @@ P2.0 架构设计见 [docs/p2-runtime-design.md](p2-runtime-design.md)。建议�
 - [x] P5.1–P5.4 safe evolution: ownership manifest, read-only planner, generated-project rehearsal, transactional staging/publisher and real-project acceptance (PRs #32–#41)
 - [x] P5.5.1 generated project provenance: exact source commit, template identity/version/repository, project UUID and UTC initialization time in project-info.json; clean-source enforcement and legacy compatibility (docs/project-provenance.md)
 - [x] P5.5.2 read-only Project Registry: explicit local registration and safe workspace inventory plus authenticated GitHub discovery with explicit public/private/all visibility; provenance, legacy/mismatch and Git state reporting; no repo writes, clones or fetches (PR #43/#44, scripts/scan_project_registry.py, scripts/discover_github_projects.py, docs/project-registry.md)
-- [ ] P5.5.3 read-only version drift report based on immutable source_commit ancestry and a pinned target commit; classify current/behind/unknown/blocked without initiating upgrades (scripts/template_drift_report.py, docs/template-drift-report.md)
+- [x] P5.5.3 read-only version drift report: validate a pinned target commit and compare each project's immutable source_commit ancestry; classify current/behind/unknown/blocked; dirty/inconsistent projects are blocked; no upgrades are initiated (PR #46, scripts/template_drift_report.py, docs/template-drift-report.md)
 - [ ] P5.5.4 disposable multi-project Registry acceptance
 
 No business code from RealTime or OrzMCPlugin is included. No SDK/Build Logic split or Folia support claim in P1–P2.
