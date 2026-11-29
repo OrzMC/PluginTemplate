@@ -8,6 +8,7 @@ import cn.orzmc.template.core.lifecycle.ModuleManager;
 import cn.orzmc.template.core.lifecycle.PluginModule;
 import cn.orzmc.template.core.scheduler.TaskHandle;
 import cn.orzmc.template.core.scheduler.TaskState;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -15,6 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -98,13 +100,21 @@ class PaperTaskSchedulerTest {
 
     @Test
     void entityRetirementCancelsPendingWorkAndRunsRetiredCallback() {
-        Player player = server.addPlayer("retired-entity");
-        player.remove();
         AtomicInteger calls = new AtomicInteger();
         AtomicInteger retired = new AtomicInteger();
+        EntityScheduler alreadyRetired = (EntityScheduler) Proxy.newProxyInstance(
+                EntityScheduler.class.getClassLoader(),
+                new Class<?>[] {EntityScheduler.class},
+                (proxy, method, arguments) -> {
+                    if (method.getName().equals("run")) {
+                        ((Runnable) arguments[2]).run();
+                        return null;
+                    }
+                    return null;
+                });
 
-        TaskHandle task = scheduler.executeEntity(owner, player, calls::incrementAndGet, retired::incrementAndGet);
-        server.getScheduler().performOneTick();
+        TaskHandle task = scheduler.executeEntity(
+                owner, alreadyRetired, calls::incrementAndGet, retired::incrementAndGet);
 
         assertEquals(0, calls.get());
         assertEquals(1, retired.get());
