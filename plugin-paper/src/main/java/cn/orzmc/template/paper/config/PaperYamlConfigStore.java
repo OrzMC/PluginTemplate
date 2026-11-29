@@ -9,24 +9,25 @@ import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Paper YAML adapter. Bukkit/Paper types do not cross into Core. */
 public final class PaperYamlConfigStore implements ConfigStore {
-    private final JavaPlugin plugin;
     private final Path file;
 
     public PaperYamlConfigStore(JavaPlugin plugin) {
-        this.plugin = plugin;
-        this.file = plugin.getDataFolder().toPath().resolve("config.yml");
+        this.file = Objects.requireNonNull(plugin, "plugin").getDataFolder().toPath().resolve("config.yml");
     }
 
     @Override public boolean exists() { return Files.isRegularFile(file); }
 
     @Override public Map<String, Object> load() throws IOException {
-        if (!exists()) plugin.saveResource("config.yml", false);
+        if (!exists()) {
+            throw new IOException("Configuration file does not exist; ConfigService must initialize defaults first.");
+        }
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
         return copySection(yaml);
     }

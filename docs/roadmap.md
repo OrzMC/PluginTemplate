@@ -20,8 +20,8 @@ P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is
 - [x] P2.3 Listener ownership, permissions and reload command
 - [x] P2.4 Paper scheduler abstraction, task lifecycle and ResourceScope cancellation
 - [x] P2.5 Paper/Folia region-aware scheduler adapter: global, region, entity and async one-shot operations; module-owned cancellation; async config reload and context-safe sender reply (PR #56 merged as `f7a7856`; CI #46263737110 and CodeQL #46263737149 passed)
-- [ ] P2.6 Folia thread-safety audit, scheduler lifecycle regression tests and adapter integration validation
-- [ ] P2.7 Folia 26.3 isolated runtime smoke and full acceptance ([procedure](folia-acceptance.md))
+- [ ] P2.6 Folia thread-safety audit and regression validation (source scan + MockBukkit global/region/entity/async + entity-retirement + async-thread tests added; live player/region/retirement matrix remains pending; see [audit](folia-compatibility-audit.md))
+- [ ] P2.7 Folia 26.3 full runtime acceptance (basic CI smoke already passed; live player/region/cross-region matrix remains pending; see [procedure](folia-acceptance.md))
 - [ ] Add `folia-supported: true` only after P2.5–P2.7 pass
 
 ## P3 — Quality and security
