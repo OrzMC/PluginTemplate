@@ -95,6 +95,27 @@ class ProjectRegistryTests(unittest.TestCase):
         self.assertEqual(item["git"]["dirty_entry_count"], 1)
         self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
 
+    def test_workspace_under_symlinked_ancestor_is_not_unsafe(self):
+        """Ancestor symlinks (macOS /var, /tmp -> /private/tmp, a symlinked home)
+        must not be reported as an escaping checkout path."""
+        alias = self.root / "workspace-alias"
+        alias.symlink_to(self.workspace, target_is_directory=True)
+        report = scan_registry(validate_registry(self.registry()), alias)
+        item = report["projects"][0]
+        self.assertEqual(item["status"], "ok")
+        self.assertEqual(item["project_id"], self.project_id)
+
+    def test_symlinked_checkout_component_is_still_rejected(self):
+        linked = self.workspace / "OrzMC" / "LinkedPlugin"
+        linked.symlink_to(self.project, target_is_directory=True)
+        registry = validate_registry({
+            "schema_version": 1,
+            "template_id": "org.orzmc.paper-plugin",
+            "projects": [{"repository": "OrzMC/LinkedPlugin", "checkout": "OrzMC/LinkedPlugin"}],
+        })
+        item = scan_registry(registry, self.workspace)["projects"][0]
+        self.assertEqual(item["status"], "unsafe_checkout_path")
+
     def test_missing_checkout_is_reported(self):
         registry = validate_registry({
             "schema_version": 1,
