@@ -1,3 +1,4 @@
+import io.papermc.hangarpublishplugin.model.Platforms
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.TestDescriptor
@@ -6,6 +7,8 @@ import org.gradle.api.tasks.testing.TestResult
 
 plugins {
     id("java")
+    id("io.papermc.hangar-publish-plugin") version "0.1.4"
+    id("com.modrinth.minotaur") version "2.10.0"
 }
 
 val paperApiVersion = providers.gradleProperty("paperApiVersion").get()
@@ -44,12 +47,44 @@ tasks.jar {
     from(coreMainOutput)
 }
 
-
 tasks.register<Jar>("foliaAcceptanceJar") {
     dependsOn(foliaAcceptanceSourceSet.classesTaskName)
     archiveBaseName.set("OrzMCPluginTemplate")
     archiveClassifier.set("folia-acceptance")
     from(foliaAcceptanceSourceSet.output)
+}
+
+// Marketplace publishing is configured against this module's one release JAR.
+// Credentials and project identifiers are supplied only by the tag-triggered workflow.
+val releaseJar = tasks.named<Jar>("jar")
+val hangarProjectId = providers.environmentVariable("HANGAR_PROJECT_ID")
+val modrinthProjectId = providers.environmentVariable("MODRINTH_PROJECT_ID")
+
+hangarPublish {
+    publications.register("plugin") {
+        version.set(project.version.toString())
+        channel.set("Release")
+        id.set(hangarProjectId)
+        apiKey.set(providers.environmentVariable("HANGAR_API_TOKEN"))
+        platforms {
+            register(Platforms.PAPER) {
+                jar.set(releaseJar.flatMap { it.archiveFile })
+                platformVersions.set(listOf("26.3"))
+            }
+        }
+    }
+}
+
+modrinth {
+    token.set(providers.environmentVariable("MODRINTH_TOKEN"))
+    projectId.set(modrinthProjectId)
+    versionNumber.set(project.version.toString())
+    versionName.set("OrzMC PluginTemplate ${project.version}")
+    versionType.set("release")
+    changelog.set("Release ${project.version}. See the GitHub release notes for details.")
+    uploadFile.set(releaseJar)
+    gameVersions.add("26.3")
+    loaders.addAll("paper", "folia")
 }
 
 tasks.withType<Test>().configureEach {

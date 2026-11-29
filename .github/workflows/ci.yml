@@ -18,6 +18,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Verify
         run: ./gradlew --no-daemon clean check build
+      - name: Verify marketplace publishing tasks are registered
+        run: |
+          tasks="$(./gradlew --no-daemon :plugin-paper:tasks --all)"
+          grep -F "publishPluginPublicationToHangar" <<< "$tasks"
+          grep -F "modrinth" <<< "$tasks"
       - name: Build disposable Folia scheduler harness
         run: ./gradlew --no-daemon :plugin-paper:foliaAcceptanceJar
       - name: Upload Folia harness artifact
