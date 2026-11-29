@@ -30,7 +30,7 @@ jobs:
       - name: Validate Paper smoke runner syntax
         run: python3 -m py_compile scripts/smoke-paper.py scripts/smoke-folia.py scripts/init_project.py scripts/validate_template_manifest.py scripts/plan_template_upgrade.py scripts/prepare_template_upgrade.py scripts/open_template_upgrade_pr.py
       - name: Validate release workflow YAML syntax
-        run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/release.yml")'
+        run: ruby -e 'require "yaml"; %w[.github/workflows/release.yml .github/workflows/ci.yml .github/workflows/nightly-folia.yml].each { |path| YAML.parse_file(path) }'
       - name: Validate template ownership manifest
         run: python3 scripts/validate_template_manifest.py
       - name: Test Paper smoke EULA fail-closed guard
