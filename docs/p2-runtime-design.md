@@ -198,7 +198,7 @@ PR build/unit tests remain available regardless of the EULA gate. Nightly latest
 | P2.2 | Typed config + validation + migration | **Completed**: PR #6 merged (`a21fe30`); CI Run #45 passed |
 | P2.3 | Listener ownership + permission-aware command helpers | **Completed**: PR #8 merged (`43dffe3`); CI Run #49 passed |
 | P2.4 | Paper scheduler adapter + managed task handles | **Completed**: PR #9 merged (`9c593fe`); CI Run #53 passed; real runtime smoke pending |
-| P2.5 | Paper/Folia region-aware scheduler adapter | In progress: global/region/entity/async one-shot operations, module-owned cancellation and async config reload; compile/unit/MockBukkit validation pending |
+| P2.5 | Paper/Folia region-aware scheduler adapter | **Completed**: PR #56 merged (`f7a7856`); MockBukkit global/region/entity/async tests, Paper 26.3 build 263 smoke and Folia 26.3 build 29 smoke passed |
 | P2.6 | Folia thread-safety audit and regression tests | Pending: platform API call-site audit, lifecycle/cancellation races, command sender context and async-state safety |
 | P2.7 | Folia 26.3 runtime acceptance | Pending: isolated Folia smoke and full Paper/Folia acceptance matrix; no support claim before all pass |
 
