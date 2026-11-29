@@ -18,10 +18,10 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-PROJECT = "paper"
+PROJECT = os.environ.get("PLUGIN_TEMPLATE_SERVER_PROJECT", "paper")
 USER_AGENT = "OrzMC-PluginTemplate-CI/1.0.0 (https://github.com/OrzMC/PluginTemplate)"
 DEFAULT_VERSION = "26.3"
-DEFAULT_BUILD = 263
+DEFAULT_BUILD: int | None = 263 if PROJECT == "paper" else None
 DEFAULT_SHA256 = "949a1b05063d5bfd9ca324509d1d4726f2051e5bc81bc5f6f5d96f56f3a6e392"
 
 
