@@ -90,16 +90,7 @@ jobs:
           HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for name in HANGAR_API_TOKEN HANGAR_PROJECT_ID MODRINTH_TOKEN MODRINTH_PROJECT_ID; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::error::Required marketplace setting $name is missing."
-              exit 1
-            fi
-          done
-          echo "Marketplace project identifiers and credentials are present."
+        run: python3 scripts/validate_marketplace_config.py
 
       - name: Publish Hangar and Modrinth
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
