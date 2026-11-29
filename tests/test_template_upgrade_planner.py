@@ -126,7 +126,6 @@ class UpgradePlannerTests(unittest.TestCase):
             target_manifest_path = target / "template-manifest.json"
             target_manifest = json.loads(target_manifest_path.read_text(encoding="utf-8"))
             target_manifest["template"]["version"] = "1.1.0"
-            target_manifest["upgrade_policy"]["managed_paths"].append("server.properties")
             target_manifest_path.write_text(json.dumps(target_manifest, indent=2) + "\n", encoding="utf-8")
             (target / "server.properties").write_text("test-only=true\n", encoding="utf-8")
             (target / "scripts/obsolete-helper.sh").unlink()
