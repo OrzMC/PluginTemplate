@@ -21,6 +21,12 @@ The root template manifest defines which files are eligible for a future templat
 7. Apply clean results only on a dedicated branch, run the generated project's full CI and disposable Paper smoke, then open a PR for human review.
 8. Never merge the PR automatically.
 
+## Generated project provenance
+
+New projects record immutable initialization provenance in project-info.json; see [the provenance contract](project-provenance.md). The record includes the template ID/version/repository, exact source commit SHA, a stable project UUID and UTC initialization time. It is written outside template-managed paths so each project's unique metadata cannot pollute three-way merge comparisons.
+
+Legacy projects without this record remain supported but have unknown source commit provenance. Never infer their historical baseline from the current default branch.
+
 ## Manifest validation
 
 Run:
