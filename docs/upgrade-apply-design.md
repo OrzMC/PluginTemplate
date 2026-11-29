@@ -79,7 +79,7 @@ Default execution is report-only. `--stage --stage-dir <new-path>` writes only a
 
 ## P5.4b local PR publisher
 
-The explicit PR publisher is `scripts/open_template_upgrade_pr.py`. It validates the staging report, exact project HEAD, template identity/version, immutable base/target Git commits, and the staged-file allowlist. It requires a clean generated-project repository and requires the checked-out branch to be the intended PR base.
+The explicit PR publisher is `scripts/open_template_upgrade_pr.py`. It validates the staging report, exact project HEAD, template identity/version, immutable base/target Git commits, clean Git snapshots for all three inputs, and the staged-file allowlist. Merge destinations must be tracked regular files; add destinations must be absent from the project, including ignored/untracked files. It requires a clean generated-project repository and requires the checked-out branch to be the intended PR base.
 
 Preview first:
 
@@ -96,4 +96,4 @@ Only after reviewing the preview, publish explicitly:
       --branch template-upgrade/1.1.0 \
       --publish
 
-With `--publish`, the tool verifies GitHub CLI authentication and that `origin` matches the selected GitHub repository, creates a separate temporary Git worktree, applies only the staged files, runs `./gradlew --no-daemon clean check build`, commits and pushes the branch, then opens a PR. It never checks out the branch in the primary worktree and never merges the PR. A successful PR leaves the remote branch intact while cleaning up the temporary local worktree and local branch. If push or PR creation has an uncertain outcome, it preserves recovery information rather than deleting state.
+With `--publish`, the tool verifies GitHub CLI authentication and that `origin` matches the selected GitHub repository, creates a separate temporary Git worktree, applies only the staged files, runs `./gradlew --no-daemon clean check build` (15-minute timeout), commits and pushes the branch, then opens a PR. It never checks out the branch in the primary worktree and never merges the PR. A successful PR leaves the remote branch intact while cleaning up the temporary local worktree and local branch. If push or PR creation has an uncertain outcome, it preserves recovery information rather than deleting state.
