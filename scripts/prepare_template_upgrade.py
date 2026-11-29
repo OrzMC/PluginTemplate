@@ -34,6 +34,19 @@ def safe_relative_path(value: str) -> Path:
     return Path(*pure.parts)
 
 
+def safe_project_path(root: Path, relative: str) -> Path:
+    root = root.resolve(strict=True)
+    path = root
+    for part in safe_relative_path(relative).parts:
+        path = path / part
+        if path.is_symlink():
+            raise ValueError(f"symlink path component is not allowed: {path}")
+    resolved = path.resolve()
+    if resolved != root and root not in resolved.parents:
+        raise ValueError(f"path escapes repository root: {relative}")
+    return path
+
+
 def ensure_regular_file(path: Path, label: str) -> bytes:
     if path.is_symlink():
         raise ValueError(f"{label} is a symlink: {path}")
@@ -43,6 +56,8 @@ def ensure_regular_file(path: Path, label: str) -> bytes:
 
 
 def render_template_bytes(source: Path, values: dict[str, str]) -> bytes:
+    if source.is_symlink() or not source.is_file():
+        raise ValueError(f"template source is missing or not a regular file: {source}")
     raw = source.read_bytes()
     try:
         content = raw.decode("utf-8")
@@ -109,10 +124,17 @@ def prepare_changes(base_root: Path, target_root: Path, project_root: Path) -> t
     for entry in plan["entries"]:
         status = entry["status"]
         source_path = entry["source_path"]
-        destination = safe_relative_path(entry["path"])
-        destination_path = project_root / destination
-
         try:
+            destination_path = safe_project_path(project_root, entry["path"])
+            source_file = safe_project_path(target_root, source_path)
+            base_file = safe_project_path(base_root, source_path)
+
+            # A target-side deletion is always report-only in this phase, even
+            # when the generated project edited the file. Preserve it unchanged.
+            if not source_file.exists() and base_file.exists():
+                operations.append({"path": entry["path"], "status": "delete_candidate", "action": "skip"})
+                continue
+
             if status in SKIP_STATUSES:
                 operations.append({"path": entry["path"], "status": status, "action": "skip"})
                 continue
@@ -120,8 +142,7 @@ def prepare_changes(base_root: Path, target_root: Path, project_root: Path) -> t
             if status == "add":
                 if destination_path.exists() or destination_path.is_symlink():
                     raise ValueError(f"add destination already exists: {entry['path']}")
-                target_path = target_root / safe_relative_path(source_path)
-                payload = render_template_bytes(target_path, project_info)
+                payload = render_template_bytes(source_file, project_info)
                 changes[entry["path"]] = payload
                 operations.append({"path": entry["path"], "status": status, "action": "add"})
                 continue
@@ -132,10 +153,8 @@ def prepare_changes(base_root: Path, target_root: Path, project_root: Path) -> t
             if destination_path.is_symlink() or not destination_path.is_file():
                 raise ValueError(f"merge destination is missing or not a regular file: {entry['path']}")
 
-            base_path = base_root / safe_relative_path(source_path)
-            target_path = target_root / safe_relative_path(source_path)
-            base_bytes = render_template_bytes(base_path, project_info)
-            target_bytes = render_template_bytes(target_path, project_info)
+            base_bytes = render_template_bytes(base_file, project_info)
+            target_bytes = render_template_bytes(source_file, project_info)
             project_bytes = ensure_regular_file(destination_path, "project file")
             merged = merge_text(base_bytes, project_bytes, target_bytes, entry["path"])
             if merged != project_bytes:
