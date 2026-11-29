@@ -42,10 +42,15 @@ jobs:
           set -euo pipefail
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             version="${GITHUB_REF_NAME#v}"
+            # Marketplace channels are stable-only; reject prerelease/snapshot tags.
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+              echo "::error::Only stable semantic-version tags may publish to marketplaces."
+              exit 1
+            }
           else
             version="$MANUAL_VERSION"
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
           fi
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
           echo "value=$version" >> "$GITHUB_OUTPUT"
           echo "Building plugin version $version"
 
