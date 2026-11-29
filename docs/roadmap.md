@@ -40,7 +40,7 @@ P2.0 架构设计见 [docs/p2-runtime-design.md](p2-runtime-design.md)。建议�
 - [x] P5.1 Template ownership manifest, protected-path rules, user-owned-by-default policy, three-way-merge-only upgrade contract and manifest validator; no automatic file writes (`template-manifest.json`, `scripts/validate_template_manifest.py`, `docs/template-upgrades.md`)
 - [x] P5.1–P5.4 safe evolution: ownership manifest, read-only planner, generated-project rehearsal, transactional staging/publisher and real-project acceptance (PRs #32–#41)
 - [x] P5.5.1 generated project provenance: exact source commit, template identity/version/repository, project UUID and UTC initialization time in project-info.json; clean-source enforcement and legacy compatibility (docs/project-provenance.md)
-- [ ] P5.5.2 read-only Project Registry discovery and inventory
+- [ ] P5.5.2 local-first, read-only Project Registry with explicit repository registration, safe workspace path resolution, provenance/legacy/mismatch inventory and Git cleanliness summary; no network or project writes (scripts/scan_project_registry.py, docs/project-registry.md)
 - [ ] P5.5.3 version drift/status reporting
 - [ ] P5.5.4 disposable multi-project Registry acceptance
 
