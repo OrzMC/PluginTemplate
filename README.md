@@ -40,4 +40,4 @@ The current record shows the Paper 26.3 baseline as passed (plugin enabled, `/te
 
 Create a new independent plugin project with the safe [project initializer](docs/initializer.md); dry-run is the default and writing requires an explicit `--apply` flag. Releases are built and published from version tags; see [release operations](docs/release.md).
 
-See [docs/architecture.md](docs/architecture.md) and [docs/roadmap.md](docs/roadmap.md). No implementation code has been copied from RealTime or OrzMCPlugin; both remain read-only references. This repository is licensed under the [MIT License](LICENSE).
+See [docs/architecture.md](docs/architecture.md), [docs/release.md](docs/release.md), and [docs/roadmap.md](docs/roadmap.md). No implementation code has been copied from RealTime or OrzMCPlugin; both remain read-only references. This repository is licensed under the [MIT License](LICENSE).
