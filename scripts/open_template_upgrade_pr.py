@@ -207,7 +207,7 @@ def publish(
     )
     if gh_repo.returncode != 0 or not gh_repo.stdout.strip():
         raise ValueError("GitHub CLI could not resolve the repository for origin")
-    origin = git(project, "remote", "get-url", "origin")
+    origin = git(project, "config", "--get", "remote.origin.url")
     match = re.search(r"(?:github\.com[:/])([^/]+/[^/]+?)(?:\.git)?$", origin)
     if not match or match.group(1).lower() != gh_repo.stdout.strip().lower():
         raise ValueError("origin URL does not match the GitHub repository selected by gh")
