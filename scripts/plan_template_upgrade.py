@@ -10,9 +10,9 @@ import re
 import sys
 from pathlib import Path
 
-from validate_template_manifest import validate_manifest
-
 import template_identity
+from init_project import EXCLUDED_DIRS
+from validate_template_manifest import validate_manifest
 
 SOURCE_PACKAGE = "cn/orzmc/template"
 
@@ -26,12 +26,35 @@ def load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 def expand_managed(root: Path, patterns: list[str]) -> set[str]:
+    """Expand managed globs to files, ignoring build/cache artefacts.
+
+    Managed patterns such as ``scripts/**`` also match bytecode caches and build
+    output that happen to exist in a checkout (running the initializer from the
+    base snapshot creates ``scripts/__pycache__``). Those artefacts are not
+    template content: they must never be planned, staged, or pushed. The
+    exclusion list is shared with the initializer so both agree on what is
+    template content.
+    """
     result: set[str] = set()
     for pattern in patterns:
         for path in root.glob(pattern):
-            if path.is_file() and not path.is_symlink():
-                result.add(path.relative_to(root).as_posix())
+            if not path.is_file() or path.is_symlink():
+                continue
+            relative = path.relative_to(root)
+            if any(part in EXCLUDED_DIRS for part in relative.parts):
+                continue
+            result.add(relative.as_posix())
     return result
+
+
+def require_regular_manifest(root: Path, label: str) -> Path:
+    """Reject a symlinked manifest: resolving it would retarget the whole root."""
+    path = root / "template-manifest.json"
+    if path.is_symlink():
+        raise ValueError(f"{label} template-manifest.json must be a regular file, not a symlink")
+    if not path.is_file():
+        raise ValueError(f"{label} is missing template-manifest.json")
+    return path
 
 def map_to_project_path(source_path: str, package_path: str) -> str:
     return source_path.replace(SOURCE_PACKAGE, package_path)
@@ -94,9 +117,9 @@ def classify(base_hash: str | None, target_hash: str | None, project_hash: str |
     return "conflict"
 
 def build_plan(base_root: Path, target_root: Path, project_root: Path) -> dict:
-    base_manifest_path = base_root / "template-manifest.json"
-    target_manifest_path = target_root / "template-manifest.json"
-    project_manifest_path = project_root / "template-manifest.json"
+    base_manifest_path = require_regular_manifest(base_root, "base template")
+    target_manifest_path = require_regular_manifest(target_root, "target template")
+    project_manifest_path = require_regular_manifest(project_root, "generated project")
     base_manifest = validate_manifest(base_manifest_path)
     target_manifest = validate_manifest(target_manifest_path)
     project_manifest = validate_manifest(project_manifest_path)

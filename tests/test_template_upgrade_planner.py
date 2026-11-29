@@ -181,6 +181,45 @@ class UpgradePlannerTests(unittest.TestCase):
             conflict_statuses = {entry["path"]: entry["status"] for entry in conflict_result["entries"]}
             self.assertEqual(conflict_statuses["settings.gradle.kts"], "conflict")
 
+    def test_ignored_build_artifacts_are_never_planned(self):
+        """Regression for P5.4c D8: running the initializer from the base snapshot
+        creates ``scripts/__pycache__``; managed globs such as ``scripts/**`` must
+        not turn bytecode caches into plan entries."""
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            base, target, project = root / "base", root / "target", root / "project"
+            for path in (base, target, project):
+                path.mkdir()
+            self.write_root(base, "1.0.0", "same\n", "package cn.orzmc.template; class A {}\n")
+            self.write_root(target, "1.1.0", "same\n", "package cn.orzmc.template; class A {}\n")
+            self.write_project(project, "same\n", "package com.example.plugin; class A {}\n")
+            for path in (base, target, project):
+                cache = path / "scripts/__pycache__"
+                cache.mkdir(parents=True)
+                (cache / "init_project.cpython-315.pyc").write_bytes(b"\x00binary")
+            result = build_plan(base, target, project)
+            planned = {entry["path"] for entry in result["entries"]}
+            self.assertFalse([path for path in planned if "__pycache__" in path])
+            self.assertFalse(any(path.endswith(".pyc") for path in planned))
+
+    def test_symlinked_manifest_is_rejected(self):
+        """Regression for P5.4c D9: resolving a symlinked manifest would treat the
+        symlink target's directory as the project root."""
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            base, target, project = root / "base", root / "target", root / "project"
+            for path in (base, target, project):
+                path.mkdir()
+            self.write_root(base, "1.0.0", "same\n", "package cn.orzmc.template; class A {}\n")
+            self.write_root(target, "1.1.0", "same\n", "package cn.orzmc.template; class A {}\n")
+            self.write_project(project, "same\n", "package com.example.plugin; class A {}\n")
+            elsewhere = root / "elsewhere.json"
+            elsewhere.write_text(json.dumps(manifest("1.0.0")), encoding="utf-8")
+            (project / "template-manifest.json").unlink()
+            (project / "template-manifest.json").symlink_to(elsewhere)
+            with self.assertRaises(ValueError):
+                build_plan(base, target, project)
+
     def test_rejects_project_based_on_wrong_template_version(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

@@ -1,6 +1,37 @@
 # P5.4c — generated-project end-to-end acceptance
 
-Status: **procedure prepared; real-project execution is pending**. This is an operator runbook, not evidence that the workflow has passed.
+Status: **executed — PASS** (2026-11-29, run 2, template `2edf640`). Run 1 failed only because of
+pre-existing template defects D1/D2/D4/D5/D6, fixed in #39. This document is the operator runbook; the
+evidence of the executed run lives outside every repository.
+
+## Latest execution (2026-11-29)
+
+| Item | Value |
+|---|---|
+| Template baseline | `2edf640` (`template.version` 1.0.0; no release tag exists, limitation recorded) |
+| Base / target snapshots | `5dd16a2` (1.0.0 + test-only fixture) / `ba257ae` (1.0.1) |
+| Generated project | `57e1dee` initial, `02aa696` after user edits |
+| Acceptance repository | `OrzMC/PluginTemplateAcceptance-2` (run 1 repo cannot be deleted with the current token: missing `delete_repo` scope) |
+| PR | `OrzMC/PluginTemplateAcceptance-2#2` — open, unmerged, head `2aded86` |
+
+Result: preflight `ready`; planner `unchanged 52 / conflict 1 (merged) / add 1 / delete_candidate 1 /
+update 1` with **no false `user_modified`**; staging bundle external with 3 staged files and unchanged
+checkouts; dry-run bit-for-bit invariant; publish created a PR containing exactly the 3-file allowlist
+(PR head blobs identical to the bundle); generated-project `CI` (build + `./gradlew clean check build`
++ its own 41 Python tests) **passes**; the project checkout stayed on `main`, clean, with no extra
+worktree or branch. All 8 negative/recovery cases behaved as required (see the evidence set).
+
+Known limitations recorded during this run (P5.4d follow-up):
+
+- **D8** — managed globs also matched ignored build artefacts (`scripts/__pycache__/*.pyc`) that appear
+  when the initializer runs from the base snapshot. Fixed by sharing `EXCLUDED_DIRS` with
+  `expand_managed` in `scripts/plan_template_upgrade.py` (#40).
+- **D9** — a symlinked `template-manifest.json` made `validate_manifest` treat the symlink target's
+  directory as the root, producing a confusing "managed_paths patterns match no files" error instead of
+  a symlink rejection. The plan now rejects a symlinked manifest explicitly (#40).
+- CodeQL `Analyze Java` cannot run on the disposable private repository ("Advanced Security must be
+  enabled"); that check is environment-blocked there, and does pass in `OrzMC/PluginTemplate`.
+- The Gradle `version` property is intentionally not baked in: release builds pass `-Pversion=<x.y.z>`.
 
 ## Goal and safety boundary
 
