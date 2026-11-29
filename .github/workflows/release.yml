@@ -22,7 +22,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -78,13 +78,61 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Validate marketplace configuration
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
+          HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in HANGAR_API_TOKEN HANGAR_PROJECT_ID MODRINTH_TOKEN MODRINTH_PROJECT_ID; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Required marketplace setting $name is missing."
+              exit 1
+            fi
+          done
+          echo "Marketplace project identifiers and credentials are present."
+
+      - name: Publish Hangar and Modrinth
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
+          HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+        run: |
+          ./gradlew --no-daemon \
+            :plugin-paper:publishPluginPublicationToHangar \
+            :plugin-paper:modrinth \
+            "-Pversion=${{ steps.version.outputs.value }}"
+
       - name: Publish GitHub Release
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          set -euo pipefail
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" \
+              --title "$GITHUB_REF_NAME" \
+              --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" \
             "${{ steps.package.outputs.jar }}" \
             "${{ steps.package.outputs.checksum }}" \
-            --title "$GITHUB_REF_NAME" \
-            --generate-notes
+            --clobber
+
+      - name: Publish summary
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          {
+            echo "### Marketplace publication"
+            echo "- Hangar project: configured"
+            echo "- Modrinth project: configured"
+            echo "- Version: ${{ steps.version.outputs.value }}"
+            echo "- JAR SHA-256: $(cut -d ' ' -f 1 "${{ steps.package.outputs.checksum }}")"
+          } >> "$GITHUB_STEP_SUMMARY"
