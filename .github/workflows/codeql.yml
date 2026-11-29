@@ -44,7 +44,7 @@ jobs:
 
       - name: Build analyzed Java sources
         # Prevent FROM-CACHE compilation: CodeQL must observe javac invocations.
-        run: ./gradlew --no-daemon --no-build-cache --rerun-tasks clean check build
+        run: ./gradlew --no-daemon --no-build-cache --rerun-tasks clean check build :plugin-paper:foliaAcceptanceJar
 
       # Fork PRs receive a read-only GITHUB_TOKEN. Run queries there, but
       # disable SARIF upload; trusted events upload results normally.
