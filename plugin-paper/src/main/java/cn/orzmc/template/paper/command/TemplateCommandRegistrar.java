@@ -10,8 +10,10 @@ import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import java.io.IOException;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
+import org.bukkit.entity.Entity;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Registers commands through the Paper Lifecycle API with region-safe callback handling. */
@@ -49,7 +51,10 @@ public final class TemplateCommandRegistrar {
 
     private int reload(CommandSender sender) {
         // Capture the entity scheduler while still in the sender's valid region context.
-        EntityScheduler entityScheduler = sender instanceof Player player ? player.getScheduler() : null;
+        EntityScheduler entityScheduler = sender instanceof Entity entity ? entity.getScheduler() : null;
+        Location blockLocation = sender instanceof BlockCommandSender blockSender
+                ? blockSender.getBlock().getLocation()
+                : null;
         sender.sendMessage(Component.text("Reloading configuration..."));
 
         scheduler.executeAsync(owner, () -> {
@@ -68,6 +73,8 @@ public final class TemplateCommandRegistrar {
             Runnable sendResponse = () -> sender.sendMessage(Component.text(finalResponse));
             if (entityScheduler != null) {
                 scheduler.executeEntity(owner, entityScheduler, sendResponse, () -> { });
+            } else if (blockLocation != null) {
+                scheduler.executeRegion(owner, blockLocation, sendResponse);
             } else {
                 scheduler.executeGlobal(owner, sendResponse);
             }
