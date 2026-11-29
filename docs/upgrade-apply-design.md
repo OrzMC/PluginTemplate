@@ -1,6 +1,6 @@
 # PR-only template upgrade apply design
 
-Status: design baseline for P5.4. This document is normative for the first apply prototype.
+Status: normative safety contract for P5.4. P5.4a implements local-only merge/staging; P5.4b remains a separate remote-publishing increment.
 
 ## Goal
 
@@ -69,3 +69,9 @@ P5.4 is split into two independently reviewable increments:
 2. **P5.4b**: isolated Git worktree, validation, push, and PR creation behind explicit opt-in. CI validates the project; humans review and merge.
 
 This split prevents a first implementation from combining an unproven merge engine with remote side effects.
+
+## P5.4a implementation contract
+
+The local helper is `scripts/prepare_template_upgrade.py`. It reuses the read-only planner, then attempts line-level three-way merges for files classified as `update` or file-level `conflict`. This allows non-overlapping project edits to survive. Any overlapping merge conflict, unsafe path, symlink, missing merge destination, or unsupported binary divergence aborts the whole preparation. Target-side deletions are always skipped and reported; no project file is deleted.
+
+Default execution is report-only. `--stage --stage-dir <new-path>` writes only a patch bundle and JSON report to a new directory outside the generated project. The project checkout is never written. The helper does not create Git branches, push, invoke GitHub, or open PRs; those effects are reserved for P5.4b.
