@@ -138,6 +138,10 @@ def discover_projects(org: str, visibility: str, registry: dict[str, Any],
         if not isinstance(source_repository, str) or not source_repository.startswith("https://github.com/"):
             errors.append({"repository": full_name, "status": "manifest_invalid"})
             continue
+        source_slug = source_repository[len("https://github.com/"):].strip("/").removesuffix(".git")
+        if source_slug.casefold() == full_name.casefold():
+            # The template source repository is not one of its generated projects.
+            continue
 
         project_info = None
         project_info_error = False
