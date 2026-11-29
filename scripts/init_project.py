@@ -27,7 +27,7 @@ REPLACEMENTS = (
     ('Commands.literal("template")', 'Commands.literal("{command_name}")'),
     ("/template", "/{command_name}"),
     ("OrzMC PluginTemplate", "{plugin_name}"),
-    ("description: A reusable Paper plugin template", "description: {description_yaml}"),
+    ("description: \"A reusable Paper plugin template\"", "description: {description_yaml}"),
     ("Reusable Agent-friendly Paper plugin template.", "{description}"),
     ('version = "0.1.0-SNAPSHOT"', 'version = "{project_version}"'),
     ("OrzMC contributors", "{author}"),
