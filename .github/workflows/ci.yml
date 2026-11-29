@@ -31,6 +31,20 @@ jobs:
         run: python3 -m py_compile scripts/smoke-paper.py
       - name: Test Paper smoke EULA fail-closed guard
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Generate and build a sample plugin project
+        run: |
+          python3 scripts/init_project.py \
+            --output "$RUNNER_TEMP/ExamplePlugin" \
+            --project-name "Example Plugin" \
+            --plugin-name ExamplePlugin \
+            --package-name com.example.plugin \
+            --command-name example \
+            --apply
+          (
+            cd "$RUNNER_TEMP/ExamplePlugin"
+            ./gradlew --no-daemon clean check build
+            bash scripts/inspect-jar.sh
+          )
       - name: Inspect plugin JAR
         run: bash scripts/inspect-jar.sh
       - uses: actions/upload-artifact@v7
