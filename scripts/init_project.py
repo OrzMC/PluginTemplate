@@ -27,7 +27,7 @@ REPLACEMENTS = (
     ('Commands.literal("template")', 'Commands.literal("{command_name}")'),
     ("/template", "/{command_name}"),
     ("OrzMC PluginTemplate", "{plugin_name}"),
-    ("A reusable Paper plugin template", "{description}"),
+    ("description: A reusable Paper plugin template", "description: {description_yaml}"),
     ("Reusable Agent-friendly Paper plugin template.", "{description}"),
     ('version = "0.1.0-SNAPSHOT"', 'version = "{project_version}"'),
     ("OrzMC contributors", "{author}"),
@@ -67,6 +67,7 @@ def validate(args: argparse.Namespace) -> dict[str, str]:
         "permission_prefix": permission,
         "project_version": args.version,
         "description": args.description,
+        "description_yaml": json.dumps(args.description, ensure_ascii=False),
         "author": args.author,
         "license": args.license,
     }
