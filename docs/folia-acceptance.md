@@ -46,3 +46,15 @@ Record exact Folia build, Java vendor/version, OS, artifact SHA-256, smoke repor
 - Use a clean disposable server directory and a dedicated local port.
 - Do not bypass the EULA authorization guard.
 - Do not add `folia-supported: true` to the real release artifact until all implementation and runtime gates pass.
+
+
+## Recorded CI smoke evidence
+
+- Workflow: [CI run #46263737110](https://github.com/OrzMC/PluginTemplate/actions/runs/46263737110)
+- CodeQL: [run #46263737149](https://github.com/OrzMC/PluginTemplate/actions/runs/46263737149) — success
+- Folia server: 26.3, STABLE build 29 (resolved from official Fill API metadata); Java 25.
+- Test artifact: disposable copy of the built plugin JAR with `folia-supported: true` injected into its `plugin.yml`; the original build artifact remained unchanged. The smoke report recorded `folia_test_metadata_injected: true`.
+- Observed checks: help probe, plugin enabled, `/template`, `/template reload`, clean shutdown; process exit code 0.
+- Paper in the same CI run: Paper 26.3 STABLE build 263; same command/reload/shutdown checks passed; process exit code 0.
+
+This is the initial server smoke only. It does not complete the player EntityScheduler, RegionScheduler, cross-region movement, entity-retirement, or full Folia thread-safety matrix. The real plugin descriptor must remain without `folia-supported: true` until those gates pass.
