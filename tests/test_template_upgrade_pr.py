@@ -139,7 +139,7 @@ class UpgradePrPublisherTests(unittest.TestCase):
         body = build_pr_body(report, files)
         self.assertIn(self.base_sha, body)
         self.assertIn(self.target_sha, body)
-        self.assertIn("not merged automatically", body)
+        self.assertIn("never merged automatically", body)
 
 
 if __name__ == "__main__":
