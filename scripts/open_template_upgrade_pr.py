@@ -137,7 +137,7 @@ def inspect_project(project: Path, requested_base: str | None) -> tuple[str, str
         raise ValueError("current branch must equal --base-branch; checkout the intended PR base first")
     if git(project, "status", "--porcelain", "--untracked-files=all"):
         raise ValueError("project worktree must be completely clean; no stash/reset/clean will be attempted")
-    origin = git(project, "remote", "get-url", "origin")
+    origin = git(project, "config", "--get", "remote.origin.url")
     if not origin:
         raise ValueError("Git remote origin is required")
     return base, origin
