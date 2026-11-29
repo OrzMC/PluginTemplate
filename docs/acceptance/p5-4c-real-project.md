@@ -126,7 +126,20 @@ Next, in the generated project, make and commit these user changes:
 
 Push the user-edit commit to the disposable repository. Confirm the base, target, and project Git worktrees are clean. Record both snapshot SHAs and the user-edit project SHA. The base and target snapshots must share ancestry, and the generated project's manifest must still say `1.0.0`.
 
-## C. Planner and staging acceptance
+## C. Read-only environment preflight
+
+Before planning or staging, run the P5.4c preflight:
+
+```bash
+python3 "$TEMPLATE/scripts/check_template_upgrade_acceptance.py" \\
+  --base-template "$BASE" \\
+  --target-template "$TARGET" \\
+  --project "$PROJECT" | tee "$WORK/preflight-report.json"
+```
+
+Expected: `result: ready`; all three repositories are distinct, clean Git roots; template IDs match; the generated project version matches the base; target version differs; and the base commit is an ancestor of target. The command is read-only and exits non-zero on any failed check. It does not replace the planner or staging validations.
+
+## D. Planner and staging acceptance
 
 Run the read-only planner first:
 
@@ -171,7 +184,7 @@ find "$BUNDLE" -type f -print | sort
 cat "$BUNDLE/upgrade-report.json"
 ```
 
-## D. Publisher dry-run and explicit publish
+## E. Publisher dry-run and explicit publish
 
 First run the publisher without `--publish`:
 
@@ -199,7 +212,7 @@ The default validation command is `./gradlew --no-daemon clean check build` (15-
 
 Inspect the PR diff manually. It must contain exactly the staged allowlist; it must not contain user-owned files, secrets, server data, generated build outputs, or deletions. Wait for the disposable repository's CI to complete and record all checks. Do not merge the PR as part of this test.
 
-## E. Negative and recovery cases
+## F. Negative and recovery cases
 
 Run each negative case with a fresh generated project, fresh snapshots, and a fresh bundle. Never reuse the successful fixture's worktree.
 
@@ -212,7 +225,7 @@ Run each negative case with a fresh generated project, fresh snapshots, and a fr
 7. **Push/PR uncertainty:** do not simulate this against a real project repository. Use a disposable local bare remote and fake `gh` executable (or an isolated test harness) to force push failure and PR-creation failure. If push was attempted or may have succeeded, recovery information and the remote branch/worktree must be preserved; do not blindly delete or retry.
 8. **Project HEAD drift:** change the project HEAD after bundle creation. Publisher must reject the stale bundle before publishing.
 
-## F. Evidence and pass criteria
+## G. Evidence and pass criteria
 
 Store evidence outside all Git repositories in `$WORK/evidence/`:
 
