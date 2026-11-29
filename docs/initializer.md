@@ -1,6 +1,6 @@
 # Project initializer
 
-scripts/init-project.py creates an independent plugin project from this repository.
+scripts/init_project.py creates an independent plugin project from this repository.
 
 ## Safety contract
 
@@ -17,7 +17,7 @@ scripts/init-project.py creates an independent plugin project from this reposito
 
 Preview:
 
-    python3 scripts/init-project.py \
+    python3 scripts/init_project.py \
       --output ../ExamplePlugin \
       --project-name "Example Plugin" \
       --plugin-name ExamplePlugin \
@@ -26,7 +26,7 @@ Preview:
 
 Create only after reviewing the preview:
 
-    python3 scripts/init-project.py \
+    python3 scripts/init_project.py \
       --output ../ExamplePlugin \
       --project-name "Example Plugin" \
       --plugin-name ExamplePlugin \
