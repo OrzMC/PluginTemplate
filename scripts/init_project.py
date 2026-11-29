@@ -12,7 +12,10 @@ import re
 import shutil
 import sys
 import tempfile
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
+import subprocess
 
 import template_identity
 
@@ -99,9 +102,59 @@ def plan(source: Path, values: dict[str, str]) -> tuple[list[Path], list[tuple[P
     moves = package_moves(source, values["package_name"])
     return changed, [(a.relative_to(source), b.relative_to(source)) for a, b in moves]
 
+def resolve_source_provenance(source: Path) -> dict[str, str]:
+    """Return immutable template provenance from a clean Git checkout."""
+    commit = subprocess.run(
+        ["git", "-C", str(source), "rev-parse", "--verify", "HEAD^{commit}"],
+        check=False, capture_output=True, text=True,
+    )
+    if commit.returncode != 0:
+        raise ValueError("source must be a Git checkout with a committed HEAD; clone the template repository")
+    source_commit = commit.stdout.strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", source_commit):
+        raise ValueError("source Git HEAD is not a full 40-character commit SHA")
+
+    status = subprocess.run(
+        ["git", "-C", str(source), "status", "--porcelain", "--untracked-files=all"],
+        check=False, capture_output=True, text=True,
+    )
+    if status.returncode != 0:
+        raise ValueError("could not inspect source Git worktree status")
+    if status.stdout.strip():
+        raise ValueError("source Git worktree must be clean to record reproducible template provenance")
+
+    manifest_path = source / "template-manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ValueError("source must contain a regular template-manifest.json")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        template = manifest["template"]
+        template_id = template["id"]
+        template_version = template["version"]
+        source_repository = template["source_repository"]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise ValueError(f"source template manifest is incomplete or invalid: {exc}") from exc
+
+    if not isinstance(template_id, str) or not template_id:
+        raise ValueError("template-manifest.json template.id must be a non-empty string")
+    if not isinstance(template_version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", template_version):
+        raise ValueError("template-manifest.json template.version must be semantic version x.y.z")
+    if not isinstance(source_repository, str) or not source_repository.startswith("https://github.com/"):
+        raise ValueError("template-manifest.json template.source_repository must be an HTTPS GitHub URL")
+
+    return {
+        "template_id": template_id,
+        "template_version": template_version,
+        "source_repository": source_repository,
+        "source_commit": source_commit,
+        "project_id": str(uuid.uuid4()),
+        "initialized_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+    }
+
 def instantiate(source: Path, output: Path, values: dict[str, str]) -> None:
     if output.exists():
         raise FileExistsError(f"output already exists: {output}")
+    provenance = resolve_source_provenance(source)
     output.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{output.name}.init-", dir=output.parent))
     try:
@@ -130,8 +183,10 @@ def instantiate(source: Path, output: Path, values: dict[str, str]) -> None:
                     break
                 parent = parent.parent
 
+        project_info = dict(values)
+        project_info["provenance"] = provenance
         (payload / "project-info.json").write_text(
-            json.dumps(values, ensure_ascii=False, indent=2) + "\n",
+            json.dumps(project_info, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         output.parent.mkdir(parents=True, exist_ok=True)

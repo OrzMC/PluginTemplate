@@ -10,7 +10,9 @@ scripts/init_project.py creates an independent plugin project from this reposito
 - Existing output is never overwritten.
 - Creation is staged in a temporary sibling directory and moved into place only after all transformations succeed.
 - .git, Gradle caches/build outputs, IDE state, virtual environments and dependency directories are excluded.
-- The generated project includes project-info.json with project identity, semantic version, description, author and MIT license metadata.
+- The generated project includes project-info.json with project identity, semantic version, description, author and MIT license metadata. Its provenance object records template ID/version/repository, the exact source Git commit, a generated project UUID and UTC initialization time.
+- Apply requires the source template to be a clean Git checkout with a committed HEAD and a valid template-manifest.json; dirty or archive-based source directories are rejected rather than recording an inaccurate commit.
+- Provenance is stored in project-info.json, not the template-managed template-manifest.json, so project-specific UUIDs and timestamps cannot create false three-way merge conflicts.
 - The initializer does not initialize Git, publish releases, access secrets or connect to a Minecraft server.
 
 ## Example

@@ -1,6 +1,7 @@
 import argparse
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -121,6 +122,11 @@ class UpgradePlannerTests(unittest.TestCase):
             base_manifest_path.write_text(json.dumps(base_manifest, indent=2) + "\n", encoding="utf-8")
             (base / "server.properties").write_text("test-only=true\n", encoding="utf-8")
             (base / "scripts/obsolete-helper.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", str(base)], check=True)
+            subprocess.run(["git", "-C", str(base), "config", "user.name", "Upgrade Fixture"], check=True)
+            subprocess.run(["git", "-C", str(base), "config", "user.email", "upgrade-fixture@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(base), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(base), "commit", "-qm", "base template fixture"], check=True)
             shutil.copytree(base, target, ignore=ignore)
 
             target_manifest_path = target / "template-manifest.json"

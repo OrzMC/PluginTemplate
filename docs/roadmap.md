@@ -38,8 +38,10 @@ P2.0 架构设计见 [docs/p2-runtime-design.md](p2-runtime-design.md)。建议�
 ## P5 — Safe evolution
 
 - [x] P5.1 Template ownership manifest, protected-path rules, user-owned-by-default policy, three-way-merge-only upgrade contract and manifest validator; no automatic file writes (`template-manifest.json`, `scripts/validate_template_manifest.py`, `docs/template-upgrades.md`)
-- [ ] Validate P5.2 read-only upgrade planner against generated projects and conflict scenarios; planner classifies managed files and protected paths but never writes (scripts/plan_template_upgrade.py, docs/upgrade-planner.md)
-- [ ] Agent-assisted upgrade PRs only; never overwrite business code
-- [ ] Validate upgrades in a generated sample plugin
+- [x] P5.1–P5.4 safe evolution: ownership manifest, read-only planner, generated-project rehearsal, transactional staging/publisher and real-project acceptance (PRs #32–#41)
+- [x] P5.5.1 generated project provenance: exact source commit, template identity/version/repository, project UUID and UTC initialization time in project-info.json; clean-source enforcement and legacy compatibility (docs/project-provenance.md)
+- [ ] P5.5.2 read-only Project Registry discovery and inventory
+- [ ] P5.5.3 version drift/status reporting
+- [ ] P5.5.4 disposable multi-project Registry acceptance
 
 No business code from RealTime or OrzMCPlugin is included. No SDK/Build Logic split or Folia support claim in P1–P2.
