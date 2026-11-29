@@ -72,7 +72,7 @@ This paragraph records the initial console-only smoke run. Subsequent live sched
 - Template test artifact: `folia_test_metadata_injected: true`; the production artifact remains unchanged and the actual plugin descriptor still does not declare Folia support.
 - Shutdown: clean server shutdown and process exit code 0.
 
-Remaining live acceptance gaps are sender-specific: a player command's response through EntityScheduler and a command-block sender's response through RegionScheduler. These require an interactive player or equivalent controlled runtime test.
+Remaining live acceptance gaps are sender-specific: a player command's response through EntityScheduler and a command-block sender's response through RegionScheduler. The player case is now covered by the headless run below; the command-block case is blocked by the 26.3 command surface (see "Interactive sender-context evidence").
 
 
 ## Cross-region scheduler evidence (latest)
@@ -84,7 +84,54 @@ Remaining live acceptance gaps are sender-specific: a player command's response 
 - The overall `FOLIA_ACCEPTANCE_PASS` barrier is not emitted until the cross-region callback, entity retirement callback, global, region and async checks all complete.
 - The Folia smoke runner reports `folia_scheduler_harness: true`, clean shutdown and process exit code 0.
 
-Still pending: interactive player command reply, command-block sender reply, and final validation with the real plugin descriptor declaring Folia support.
+Still pending: command-block sender reply, and final validation with the real plugin descriptor declaring Folia support.
 
 
-For the remaining player and command-block sender checks, follow the [interactive acceptance handoff](folia-interactive-acceptance-handoff.md).
+## Interactive sender-context evidence (2026-11-29)
+
+Executed locally against a disposable Folia server created by `scripts/smoke-folia.py` (Folia 26.3 STABLE build 29,
+Temurin 25.0.5.1), with `ViaVersion 5.12.3` + `ViaBackwards 5.12.3` installed so a headless
+[mineflayer](https://github.com/PrismarineJS/mineflayer) client can bridge down to a version the bot library supports.
+The client connected as an offline operator (`AcceptanceBot`, level 4) on `127.0.0.1:25599` with `online-mode=false`.
+
+### Player command reply — PASS
+
+Transcript (client-side, complete):
+
+    spawn  pos=(1.5, 79, -13.5)
+    /template reload                      -> "Reloading configuration..."
+                                          -> "Configuration reloaded."
+    console: tp AcceptanceBot 512 100 0   ->  cross-region move (Folia reassigns the region thread)
+    pos    = (512.5, 48.3, 0.5)
+    /template reload                      -> "Reloading configuration..."
+                                          -> "Configuration reloaded."
+
+The second sequence is the case the automated harness could not cover: the reply is produced on the async config
+thread and re-enters the *player's* EntityScheduler after the player has been moved to a different region.
+Whole-log scan for `called from wrong thread`, `thread-ownership`, region violations, `IllegalStateException`,
+`not owned by current thread`, and any exception mentioning `cn.orzmc`: **0 matches**. Server shut down cleanly.
+
+### Command-block reply — BLOCKED (26.3 command surface)
+
+Everything up to the block-sender reply was prepared (command block placed next to the player, redstone verified in the
+same chunk via `piston[extended=true]` and `redstone_lamp[lit=true]`), but the block could not be programmed:
+
+- `/data` no longer exists in 26.3 (absent from the command list; there is no `/nbt` replacement), so block-entity output
+  cannot be read back at all.
+- `setblock … {…}` block-entity NBT is not applied: a chest placed with `Items:[…]` reads as empty (comparator + lamp stay
+  unlit), and `command_block{Command:"…"}` never runs.
+- The serverbound `update_command_block` packet from the bridged client has no effect either (the block still does not run
+  and a conditional chain block never fires).
+
+Recorded as BLOCKED rather than failed: the plugin's block-sender path cannot be exercised without a way to program a
+command block. Finishing it requires either a Minecraft 26.3 client (to edit the block through its GUI) or a future
+protocol library that exposes 26.3 block-entity editing.
+
+### Client-version note for future runs
+
+Bridged client versions `1.21.9`, `1.21.4` and `26.1` are kicked within ~1 s with
+`multiplayer.disconnect.invalid_player_movement`, while `1.20.6`, `1.19.4`, `1.16.5` hold a session and can run commands.
+Use `1.20.6` (newest working) for headless acceptance runs. Console-issued `execute if block …` throws on Folia
+(`getCurrentWorldData()` NPE, global region) — run block checks from the player instead.
+
+For manual or GUI-driven completion of the remaining item, follow the [interactive acceptance handoff](folia-interactive-acceptance-handoff.md).

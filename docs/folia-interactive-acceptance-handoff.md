@@ -85,6 +85,30 @@ Only after player and command-block checks pass:
 5. Confirm identical plugin JAR SHA-256 across Paper and Folia test runs.
 6. Update the acceptance record and only then mark Folia support complete.
 
+## Headless recipe used on 2026-11-29 (player case done, command block blocked)
+
+A real 26.3 client is not required for the *player* half any more. This is what was actually run; reuse it instead of
+rediscovering the pitfalls.
+
+1. Start the disposable server exactly as described above (Folia 26.3 build 29; `server-port=25599`,
+   `server-ip=127.0.0.1`, `online-mode=false`, `enable-command-block=true`), keep it running, and drive the console through
+   a FIFO (`mkfifo console_in; java … < console_in > console.log 2>&1 &`).
+2. Install `ViaVersion` + `ViaBackwards` into `plugins/` (both publish `folia` builds on Modrinth) so an older protocol can
+   bridge up to 26.3.
+3. `npm i mineflayer` and connect with **protocol 1.20.6** (`version: '1.20.6'`, `auth: 'offline'`), then `op <name>` from
+   the console. Bridged `1.21.9` / `1.21.4` / `26.1` clients are kicked with `multiplayer.disconnect.invalid_player_movement`
+   within a second; `1.20.6` / `1.19.4` / `1.16.5` hold a session.
+4. Send `/template reload` from the bot, capture `message` events, `tp <name> 512 100 0` from the console, repeat, then scan
+   the log for wrong-thread/region-violation patterns.
+
+For block-state checks use the **player**, not the console: console `execute if block …` throws on Folia
+(`Level.getCurrentWorldData()` NPE, global region). `execute if block` from the player works and was used to confirm
+`piston[extended=true]`, `redstone_lamp[lit=true]` and the presence of the command-block chain.
+
+**Command block remains blocked on 26.3**: there is no `/data` command to read `LastOutput`, `setblock … {…}` block-entity
+NBT is not applied (a chest placed with `Items:[…]` reads as empty), and the serverbound `update_command_block` packet from
+the bridged client has no effect. Completing this item needs a real 26.3 client that edits the block through its GUI.
+
 ## Evidence template
 
 | Check | Result | Evidence |

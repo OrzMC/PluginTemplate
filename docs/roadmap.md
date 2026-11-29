@@ -20,8 +20,8 @@ P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is
 - [x] P2.3 Listener ownership, permissions and reload command
 - [x] P2.4 Paper scheduler abstraction, task lifecycle and ResourceScope cancellation
 - [x] P2.5 Paper/Folia region-aware scheduler adapter: global, region, entity and async one-shot operations; module-owned cancellation; async config reload and context-safe sender reply (PR #56 merged as `f7a7856`; CI #46263737110 and CodeQL #46263737149 passed)
-- [ ] P2.6 Folia thread-safety audit and regression validation (source scan + MockBukkit tests + live Global/Region/Entity/Async/retirement/cross-region harness passed; player and block sender-context checks remain pending; see [audit](folia-compatibility-audit.md))
-- [ ] P2.7 Folia 26.3 full runtime acceptance (live CI harness verifies global/region/entity/async scheduling, entity retirement and cross-region EntityScheduler continuity; player command and command-block region response remain pending; see [procedure](folia-acceptance.md))
+- [ ] P2.6 Folia thread-safety audit and regression validation (source scan + MockBukkit tests + live Global/Region/Entity/Async/retirement/cross-region harness passed; **player sender-context verified 2026-11-29**; block sender-context blocked by the 26.3 command surface; see [audit](folia-compatibility-audit.md))
+- [ ] P2.7 Folia 26.3 full runtime acceptance (live CI harness verifies global/region/entity/async scheduling, entity retirement and cross-region EntityScheduler continuity; **interactive player reply after a cross-region move verified 2026-11-29**; command-block region reply blocked pending a real 26.3 client; see [procedure](folia-acceptance.md))
 - [ ] Add `folia-supported: true` only after P2.5–P2.7 pass
 
 ## P3 — Quality and security
