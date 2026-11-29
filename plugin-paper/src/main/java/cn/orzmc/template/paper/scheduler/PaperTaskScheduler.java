@@ -5,7 +5,7 @@ import cn.orzmc.template.core.scheduler.ManagedTaskHandle;
 import cn.orzmc.template.core.scheduler.TaskHandle;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.Objects;
-import java.util.function.Supplier;
+import java.util.function.Function;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -27,16 +27,16 @@ public final class PaperTaskScheduler {
     /** Schedules server-wide coordination on the global region. */
     public TaskHandle executeGlobal(ModuleContext owner, Runnable action) {
         Objects.requireNonNull(action, "action");
-        return schedule(owner, action, () ->
-                plugin.getServer().getGlobalRegionScheduler().run(plugin, ignored -> action.run()));
+        return schedule(owner, handle ->
+                plugin.getServer().getGlobalRegionScheduler().run(plugin, ignored -> handle.run(action)));
     }
 
     /** Schedules world/block/chunk work on the region that owns the supplied location. */
     public TaskHandle executeRegion(ModuleContext owner, Location location, Runnable action) {
         Objects.requireNonNull(location, "location");
         Objects.requireNonNull(action, "action");
-        return schedule(owner, action, () ->
-                plugin.getServer().getRegionScheduler().run(plugin, location, ignored -> action.run()));
+        return schedule(owner, handle ->
+                plugin.getServer().getRegionScheduler().run(plugin, location, ignored -> handle.run(action)));
     }
 
     /**
@@ -73,15 +73,14 @@ public final class PaperTaskScheduler {
     /** Schedules file/network I/O or pure computation off the tick threads. */
     public TaskHandle executeAsync(ModuleContext owner, Runnable action) {
         Objects.requireNonNull(action, "action");
-        return schedule(owner, action, () ->
-                plugin.getServer().getAsyncScheduler().runNow(plugin, ignored -> action.run()));
+        return schedule(owner, handle ->
+                plugin.getServer().getAsyncScheduler().runNow(plugin, ignored -> handle.run(action)));
     }
 
-    private TaskHandle schedule(ModuleContext owner, Runnable action, Supplier<ScheduledTask> submit) {
-        Objects.requireNonNull(action, "action");
+    private TaskHandle schedule(ModuleContext owner, Function<ManagedTaskHandle, ScheduledTask> submit) {
         ManagedTaskHandle handle = register(owner);
         try {
-            ScheduledTask task = submit.get();
+            ScheduledTask task = submit.apply(handle);
             handle.attachCancellation(task::cancel);
             return handle;
         } catch (RuntimeException | Error failure) {
