@@ -116,7 +116,12 @@ No delayed/repeating abstraction is added until a concrete feature requires expl
 ### Remaining P2.6/P2.7 gaps
 
 - [x] Live Folia harness verifies entity retirement callback and captured EntityScheduler continuity after `teleportAsync` moves the entity across a region boundary (CI #46266576646).
-- [ ] Verify a live player command's final response on Folia through EntityScheduler.
-- [ ] Verify block-command response on the block's owning region through RegionScheduler.
-- [ ] Capture and inspect Folia logs for thread-ownership/region violations during player/block sender cases.
+- [x] Verify a live player command's final response on Folia through EntityScheduler. Headless run on 2026-11-29:
+  `/template reload` replied `Reloading configuration...` + `Configuration reloaded.` both before and after a
+  cross-region teleport (x=1.5 to x=512.5); see [folia-acceptance.md](folia-acceptance.md#interactive-sender-context-evidence-2026-11-29).
+- [ ] Verify block-command response on the block's owning region through RegionScheduler. **BLOCKED**: 26.3 has no `/data`
+  command and does not apply `setblock` block-entity NBT, so a command block cannot be programmed headlessly (a real 26.3
+  client editing the block is required).
+- [x] Capture and inspect Folia logs for thread-ownership/region violations during the player sender case: zero matches for
+  wrong-thread/region-violation patterns and zero plugin exceptions across the run.
 - [ ] Only after these sender-context checks pass may the real plugin descriptor gain `folia-supported: true`.
