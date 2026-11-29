@@ -201,7 +201,7 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
     log_path = logs_dir / "server.log"
     report: dict[str, Any] = {
         "status": "running",
-        "paper": paper,
+        "server": {"project": PROJECT, **paper},
         "paper_help_probe": paper_help,
         "plugin": {"file": plugin_jar.name, "sha256": plugin_sha256},
         "runtime": {
