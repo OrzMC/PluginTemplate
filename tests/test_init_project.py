@@ -46,6 +46,14 @@ class InitializerTests(unittest.TestCase):
             'name: OrzMCPluginTemplate\nversion = "0.1.0-SNAPSHOT"\ndescription: "A reusable Paper plugin template"\n', encoding="utf-8"
         )
 
+    def test_invalid_version_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate(self.args(version="not-a-version"))
+
+    def test_multiline_description_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate(self.args(description="line one\nline two"))
+
     def test_slug_normalization(self):
         self.assertEqual(project_slug("My Example_Plugin"), "my-example-plugin")
 
