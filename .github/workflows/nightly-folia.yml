@@ -34,17 +34,22 @@ jobs:
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Build plugin
-        run: ./gradlew --no-daemon clean check build
+      - name: Build plugin and disposable scheduler harness
+        run: |
+          ./gradlew --no-daemon clean check build
+          ./gradlew --no-daemon :plugin-paper:foliaAcceptanceJar
 
       - name: Run isolated Folia smoke against latest STABLE build
         env:
           MINECRAFT_EULA_ACCEPTED: ${{ vars.MINECRAFT_EULA_ACCEPTED }}
         run: |
-          plugin_jar="$(find plugin-paper/build/libs -type f -name 'OrzMCPluginTemplate-*.jar' -print -quit)"
+          plugin_jar="$(find plugin-paper/build/libs -type f -name 'OrzMCPluginTemplate-*.jar' ! -name '*-folia-acceptance.jar' -print -quit)"
+          harness_jar="$(find plugin-paper/build/libs -type f -name '*-folia-acceptance.jar' -print -quit)"
           test -n "$plugin_jar"
+          test -n "$harness_jar"
           python3 scripts/smoke-folia.py \
             --plugin-jar "$plugin_jar" \
+            --harness-jar "$harness_jar" \
             --work-dir "$RUNNER_TEMP/folia-nightly" \
             --paper-version "$FOLIA_VERSION"
 
