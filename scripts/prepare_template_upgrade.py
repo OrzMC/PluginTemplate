@@ -111,6 +111,18 @@ def merge_text(base: bytes, project: bytes, target: bytes, path: str) -> bytes:
         return result.stdout
 
 
+def git_revision(root: Path) -> str | None:
+    result = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip()
+
+
 def prepare_changes(base_root: Path, target_root: Path, project_root: Path) -> tuple[dict[str, bytes], dict]:
     plan = build_plan(base_root, target_root, project_root)
     project_info_path = project_root / "project-info.json"
@@ -125,6 +137,10 @@ def prepare_changes(base_root: Path, target_root: Path, project_root: Path) -> t
         status = entry["status"]
         source_path = entry["source_path"]
         try:
+            if status in SKIP_STATUSES:
+                operations.append({"path": entry["path"], "status": status, "action": "skip"})
+                continue
+
             destination_path = safe_project_path(project_root, entry["path"])
             source_file = safe_project_path(target_root, source_path)
             base_file = safe_project_path(base_root, source_path)
@@ -133,10 +149,6 @@ def prepare_changes(base_root: Path, target_root: Path, project_root: Path) -> t
             # when the generated project edited the file. Preserve it unchanged.
             if not source_file.exists() and base_file.exists():
                 operations.append({"path": entry["path"], "status": "delete_candidate", "action": "skip"})
-                continue
-
-            if status in SKIP_STATUSES:
-                operations.append({"path": entry["path"], "status": status, "action": "skip"})
                 continue
 
             if status == "add":
@@ -176,6 +188,9 @@ def prepare_changes(base_root: Path, target_root: Path, project_root: Path) -> t
         "project_modified": False,
         "deletions_applied": False,
         "remote_operations": False,
+        "base_commit": git_revision(base_root),
+        "target_commit": git_revision(target_root),
+        "project_head": git_revision(project_root),
         "operations": operations,
         "staged_files": sorted(changes),
     }
