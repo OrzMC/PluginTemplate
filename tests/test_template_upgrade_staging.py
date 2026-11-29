@@ -102,7 +102,7 @@ class TemplateUpgradeStagingTests(unittest.TestCase):
 
     def test_conflict_aborts_every_change_before_staging(self):
         (self.target / "scripts/tool.properties").write_text(
-            "left=template\nright=base\n", encoding="utf-8"
+            "left=template\nmiddle=base\nright=base\n", encoding="utf-8"
         )
         (self.project / "scripts/tool.properties").write_text(
             "left=user\nmiddle=base\nright=base\n", encoding="utf-8"
