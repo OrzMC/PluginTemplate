@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from prepare_template_upgrade import safe_relative_path
+from prepare_template_upgrade import safe_project_path, safe_relative_path
 
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40,64}$")
 BRANCH_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
@@ -64,6 +64,9 @@ def validate_bundle(bundle: Path, project: Path) -> tuple[dict, list[str]]:
         "project_modified": False,
         "deletions_applied": False,
         "remote_operations": False,
+        "base_worktree_clean": True,
+        "target_worktree_clean": True,
+        "project_worktree_clean": True,
     }
     for key, value in expected.items():
         if report.get(key) != value:
@@ -103,8 +106,16 @@ def validate_bundle(bundle: Path, project: Path) -> tuple[dict, list[str]]:
     }
     for relative in staged:
         rel = safe_relative_path(relative)
-        if action_by_path.get(relative) not in {"add", "merge"}:
+        action = action_by_path.get(relative)
+        if action not in {"add", "merge"}:
             raise ValueError(f"staged path is not an approved add/merge operation: {relative}")
+        project_path = safe_project_path(project, relative)
+        tracked = git(project, "ls-files", "--error-unmatch", "--", relative, check=False)
+        if action == "merge":
+            if not tracked or project_path.is_symlink() or not project_path.is_file():
+                raise ValueError(f"merge source must be a tracked regular project file: {relative}")
+        elif tracked or project_path.exists() or project_path.is_symlink():
+            raise ValueError(f"add destination must be absent from the generated project: {relative}")
         path = bundle
         for part in rel.parts:
             path = path / part
