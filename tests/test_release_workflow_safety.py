@@ -39,9 +39,9 @@ class MarketplaceReleaseSafetyTest(unittest.TestCase):
 
     def test_manual_dispatch_is_build_only(self):
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        manual_build_only = "Manual Actions runs are build-only" in (
-            ROOT / "docs/release.md"
-        ).read_text(encoding="utf-8")
+        release_docs = (ROOT / "docs/release.md").read_text(encoding="utf-8")
+        manual_build_only = "Manual Actions runs are build-only" in release_docs
+        self.assertIn("Only pushed stable semantic-version tags (`vX.Y.Z`) publish", release_docs)
         self.assertTrue(manual_build_only)
         publish_gate = "if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
         self.assertGreaterEqual(workflow.count(publish_gate), 3)
