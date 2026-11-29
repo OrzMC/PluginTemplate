@@ -7,7 +7,7 @@ plugins {
 }
 allprojects {
     group = "cn.orzmc.template"
-    version = "0.1.0-SNAPSHOT"
+    version = providers.gradleProperty("version").orElse("0.1.0-SNAPSHOT").get()
     repositories {
         mavenCentral()
         maven("https://repo.papermc.io/repository/maven-public/") { name = "papermc" }

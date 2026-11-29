@@ -2,7 +2,7 @@ name: OrzMCPluginTemplate
 version: '${version}'
 main: cn.orzmc.template.paper.TemplatePlugin
 api-version: '26.3'
-description: A reusable Paper plugin template
+description: "A reusable Paper plugin template"
 permissions:
   orzmc.template.admin:
     description: Access template administration commands.

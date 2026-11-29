@@ -17,6 +17,10 @@ class InitializerTests(unittest.TestCase):
             package_name="com.example.plugin",
             command_name="example",
             permission_prefix=None,
+            version="1.2.3",
+            description="Example plugin description.",
+            author="Example Authors",
+            license="MIT",
         )
         values.update(overrides)
         return argparse.Namespace(**values)
@@ -33,11 +37,22 @@ class InitializerTests(unittest.TestCase):
             'var command = Commands.literal("template");\n',
             encoding="utf-8",
         )
+        (root / "build.gradle.kts").write_text(
+            'allprojects { version = "0.1.0-SNAPSHOT" }\n', encoding="utf-8"
+        )
         descriptor = root / "plugin-paper/src/main/resources"
         descriptor.mkdir(parents=True)
         (descriptor / "plugin.yml").write_text(
-            'name: OrzMCPluginTemplate\n', encoding="utf-8"
+            'name: OrzMCPluginTemplate\nversion = "0.1.0-SNAPSHOT"\ndescription: "A reusable Paper plugin template"\n', encoding="utf-8"
         )
+
+    def test_invalid_version_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate(self.args(version="not-a-version"))
+
+    def test_multiline_description_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate(self.args(description="line one\nline two"))
 
     def test_slug_normalization(self):
         self.assertEqual(project_slug("My Example_Plugin"), "my-example-plugin")
@@ -71,11 +86,14 @@ class InitializerTests(unittest.TestCase):
             self.assertIn("com.example.plugin.paper", content)
             self.assertIn('"example"', content)
             self.assertIn("example.plugin.admin", content)
-            self.assertEqual(
-                json.loads((output / "project-info.json").read_text())["plugin_name"],
-                "ExamplePlugin",
-            )
-            self.assertIn('name: ExamplePlugin', (output / "plugin-paper/src/main/resources/plugin.yml").read_text())
+            manifest = json.loads((output / "project-info.json").read_text())
+            self.assertEqual(manifest["plugin_name"], "ExamplePlugin")
+            self.assertEqual(manifest["project_version"], "1.2.3")
+            self.assertEqual(manifest["author"], "Example Authors")
+            self.assertIn('version = "1.2.3"', (output / "build.gradle.kts").read_text())
+            descriptor = (output / "plugin-paper/src/main/resources/plugin.yml").read_text()
+            self.assertIn('name: ExamplePlugin', descriptor)
+            self.assertIn('description: "Example plugin description."', descriptor)
 
     def test_existing_output_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as temp:
