@@ -240,8 +240,8 @@ def scan_project(workspace_root: Path, template_id: str, entry: dict[str, Any]) 
         template = manifest.get("template")
         if not isinstance(template, dict) or not valid_template_id(template.get("id")) or not valid_semver(template.get("version")):
             raise ValueError("template identity/version is invalid")
-        if not isinstance(template.get("source_repository"), str):
-            raise ValueError("template source_repository is missing")
+        if not isinstance(template.get("source_repository"), str) or not template["source_repository"].startswith("https://github.com/"):
+            raise ValueError("template source_repository must be an HTTPS GitHub URL")
         record["template"] = {
             "id": template["id"],
             "version": template["version"],
