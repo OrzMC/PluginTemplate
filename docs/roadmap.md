@@ -32,7 +32,7 @@ P2.0 架构设计见 [docs/p2-runtime-design.md](p2-runtime-design.md)。建议�
 
 ## P4 — Initialization and release
 
-- [x] Parameterized project/package/command identity and dry-run/apply initializer with safe output handling and Python regression tests (scripts/init-project.py, docs/initializer.md)
+- [ ] Validate the parameterized project/package/command initializer in CI, including generated-project Gradle build and JAR inspection (scripts/init_project.py, docs/initializer.md)
 - [ ] GitHub Release; optional Hangar/Modrinth publish
 
 ## P5 — Safe evolution
