@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -46,11 +47,18 @@ public final class PaperTaskScheduler {
     public TaskHandle executeEntity(
             ModuleContext owner, Entity entity, Runnable action, Runnable retired) {
         Objects.requireNonNull(entity, "entity");
+        return executeEntity(owner, entity.getScheduler(), action, retired);
+    }
+
+    /** Variant for callbacks that captured the entity scheduler before moving to async work. */
+    public TaskHandle executeEntity(
+            ModuleContext owner, EntityScheduler entityScheduler, Runnable action, Runnable retired) {
+        Objects.requireNonNull(entityScheduler, "entityScheduler");
         Objects.requireNonNull(action, "action");
         Objects.requireNonNull(retired, "retired");
         ManagedTaskHandle handle = register(owner);
         try {
-            ScheduledTask task = entity.getScheduler().run(
+            ScheduledTask task = entityScheduler.run(
                     plugin,
                     ignored -> handle.run(action),
                     () -> {
