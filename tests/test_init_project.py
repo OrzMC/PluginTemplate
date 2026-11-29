@@ -41,6 +41,19 @@ class InitializerTests(unittest.TestCase):
         (root / "build.gradle.kts").write_text(
             'allprojects { version = "0.1.0-SNAPSHOT" }\n', encoding="utf-8"
         )
+        (root / "template-manifest.json").write_text(json.dumps({
+            "schema_version": 1,
+            "template": {
+                "id": "org.orzmc.paper-plugin",
+                "version": "1.0.0",
+                "source_repository": "https://github.com/OrzMC/PluginTemplate",
+            },
+        }), encoding="utf-8")
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.name", "Template Test"], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.email", "template-test@example.invalid"], check=True)
+        subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(root), "commit", "-qm", "fixture baseline"], check=True)
         descriptor = root / "plugin-paper/src/main/resources"
         descriptor.mkdir(parents=True)
         (descriptor / "plugin.yml").write_text(
@@ -91,6 +104,17 @@ class InitializerTests(unittest.TestCase):
             self.assertEqual(manifest["plugin_name"], "ExamplePlugin")
             self.assertEqual(manifest["project_version"], "1.2.3")
             self.assertEqual(manifest["author"], "Example Authors")
+            provenance = manifest["provenance"]
+            source_commit = subprocess.run(
+                ["git", "-C", str(root), "rev-parse", "HEAD"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+            self.assertEqual(provenance["template_id"], "org.orzmc.paper-plugin")
+            self.assertEqual(provenance["template_version"], "1.0.0")
+            self.assertEqual(provenance["source_repository"], "https://github.com/OrzMC/PluginTemplate")
+            self.assertEqual(provenance["source_commit"], source_commit)
+            self.assertRegex(provenance["project_id"], r"^[0-9a-f-]{36}$")
+            self.assertTrue(provenance["initialized_at"].endswith("Z"))
             self.assertIn('version = "1.2.3"', (output / "build.gradle.kts").read_text())
             descriptor = (output / "plugin-paper/src/main/resources/plugin.yml").read_text()
             self.assertIn('name: ExamplePlugin', descriptor)
@@ -115,6 +139,17 @@ class InitializerTests(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr[-2000:] + result.stdout[-2000:])
+
+    def test_apply_rejects_dirty_source_checkout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "source"
+            root.mkdir()
+            self.fixture(root)
+            (root / "uncommitted.txt").write_text("not in HEAD", encoding="utf-8")
+            output = Path(temp) / "generated"
+            with self.assertRaisesRegex(ValueError, "worktree must be clean"):
+                instantiate(root, output, validate(self.args()))
+            self.assertFalse(output.exists())
 
     def test_existing_output_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as temp:
