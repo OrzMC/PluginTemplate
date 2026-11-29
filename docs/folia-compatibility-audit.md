@@ -1,6 +1,6 @@
 # Folia compatibility audit
 
-- Status: implementation baseline for M1 / P2.5
+- Status: P2.5 initial implementation merged (PR #56, `f7a7856`); P2.6/P2.7 remain open
 - Target: Paper 26.3 and Folia 26.3
 - Audited baseline: `main` after v1.0.0 scope PR #55
 - Compatibility declaration: intentionally absent until implementation and runtime gates pass
@@ -13,9 +13,9 @@
 |---|---|---|
 | Plugin entry point | `TemplatePlugin` loads config, starts modules, registers command | No explicit Bukkit main-thread assumption found in entry-point code |
 | Module lifecycle | `ModuleManager` and `ResourceScope` own startup/shutdown resources | Core lifecycle is platform-neutral; scope synchronization protects its registry, not arbitrary module state |
-| Scheduler adapter | Baseline `PaperTaskScheduler` used `BukkitScheduler`; PR #56 replaces it with global, region, entity and async schedulers | New adapter follows Paper's region-aware API family; compile, adapter lifecycle and runtime validation are still pending |
+| Scheduler adapter | `PaperTaskScheduler` uses global, region, entity and async schedulers | MockBukkit covers all four paths; Paper 26.3 build 263 and Folia 26.3 build 29 console smoke passed; player/region/retirement matrix remains pending |
 | Commands | Paper Lifecycle API / Brigadier; reads immutable current config and sends a message to the command sender | Commands execute in the sender's owning context; do not move sender access to async work |
-| Configuration | Core config state is atomically published; Paper YAML adapter performs filesystem I/O | No region-owned world access, but reload currently performs disk I/O inside command execution and should be moved off tick threads |
+| Configuration | Core config state is atomically published; reload I/O runs through AsyncScheduler | Sender responses return through EntityScheduler, RegionScheduler (block sender), or GlobalRegionScheduler (console); runtime smoke verifies console reload |
 | Events/listeners | No feature listener registrations or world/entity/block handlers in current sample | No event-specific region assumptions found in the current sample |
 | Shared mutable state | No plugin-owned mutable gameplay state in current sample; config snapshot is immutable/atomically published | Future modules must explicitly own and synchronize shared state |
 
