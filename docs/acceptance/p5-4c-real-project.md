@@ -42,63 +42,18 @@ git -C "$TEMPLATE" rev-parse HEAD
 
 Record the output SHA as `target_source_commit`. Confirm the working tree is clean. The baseline commit must be the exact template commit from which the generated project's `template-manifest.json` says version `1.0.0` was initialized. If a release tag for that version exists, resolve it to a commit and record both tag and SHA. Otherwise use the exact commit used for initialization and record that limitation; do not invent a historical tag.
 
-## A. Create immutable template snapshots and a generated project
+## A. Create the base snapshot
 
-Create independent committed Git checkouts. The base snapshot must be the selected baseline commit; the target snapshot starts from the current template main commit. Do not edit either snapshot after committing it.
+Create the base checkout at the exact selected baseline commit. Do not use a moving branch name as the baseline.
 
 ```bash
-# Replace BASE_SHA with the verified baseline SHA recorded above.
 git clone "$TEMPLATE" "$BASE"
 git -C "$BASE" checkout --detach BASE_SHA
-
-git clone "$TEMPLATE" "$TARGET"
-git -C "$TARGET" checkout --detach "$(git -C "$TEMPLATE" rev-parse HEAD)"
+git -C "$BASE" status --short
+git -C "$BASE" rev-parse HEAD
 ```
 
-If the baseline SHA is the same as current main, that is acceptable for the initial harness, but the target must receive the controlled fixture changes described below and be committed. The two snapshots must have different HEAD SHAs.
-
-Generate the project using the documented initializer. Preview first; then explicitly apply:
-
-```bash
-cd "$TEMPLATE"
-python3 scripts/init_project.py \
-  --output "$PROJECT" \
-  --project-name "Plugin Template Acceptance" \
-  --plugin-name PluginTemplateAcceptance \
-  --package-name com.example.acceptance \
-  --command-name acceptance \
-  --version 1.0.0 \
-  --description "Disposable P5.4c template upgrade acceptance project" \
-  --author "OrzMC Acceptance"
-
-python3 scripts/init_project.py \
-  --output "$PROJECT" \
-  --project-name "Plugin Template Acceptance" \
-  --plugin-name PluginTemplateAcceptance \
-  --package-name com.example.acceptance \
-  --command-name acceptance \
-  --version 1.0.0 \
-  --description "Disposable P5.4c template upgrade acceptance project" \
-  --author "OrzMC Acceptance" \
-  --apply
-```
-
-Initialize Git in the generated directory, commit the complete generated project, and create a new empty private or public disposable GitHub repository named `PluginTemplateAcceptance`. Add it as `origin` and push the initial branch. Do not reuse an existing project repository.
-
-```bash
-cd "$PROJECT"
-git init -b main
-git add .
-git diff --cached --check
-git commit -m "chore: generate template acceptance project v1.0.0"
-git remote add origin https://github.com/OrzMC/PluginTemplateAcceptance.git
-gh repo view --json nameWithOwner -q .nameWithOwner
-git push -u origin main
-./gradlew --no-daemon clean check build
-bash scripts/inspect-jar.sh
-```
-
-Verify `template-manifest.json` has template ID `org.orzmc.paper-plugin` and version `1.0.0`. Record the generated project HEAD as `project_initial_commit`.
+Replace `BASE_SHA` with the verified 40-character commit SHA. The base checkout will receive a small, committed test-only fixture in section B before the project is generated. Do not edit the real template checkout.
 
 ## B. Prepare the fixture snapshots, then generate the project
 
