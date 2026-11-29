@@ -187,7 +187,7 @@ def classify_project(project: dict[str, Any], target: dict[str, Any],
 
     if source_commit not in comparison_cache:
         if len(comparison_cache) >= max_comparisons:
-            raise ValueError(f\"unique source commits exceed safety limit {max_comparisons}; rerun with an explicitly higher --max-comparisons\")
+            raise ValueError(f"unique source commits exceed safety limit {max_comparisons}; rerun with an explicitly higher --max-comparisons")
         try:
             comparison_cache[source_commit] = compare_commits(
                 target["repository"], source_commit, target["commit"], api
@@ -228,13 +228,8 @@ def build_drift_report(discovery: dict[str, Any], target: dict[str, Any],
     comparison_cache: dict[str, dict[str, Any] | GitHubCLIError] = {}
     results = []
     for project in discovery["projects"]:
-        result = classify_project(project, target, comparison_cache, api)
+        result = classify_project(project, target, comparison_cache, api, max_comparisons)
         results.append(result)
-        if len(comparison_cache) > max_comparisons:
-            raise ValueError(
-                f"unique source commits exceed safety limit {max_comparisons}; "
-                "rerun with an explicitly higher --max-comparisons"
-            )
     counts: dict[str, int] = {}
     for item in results:
         counts[item["status"]] = counts.get(item["status"], 0) + 1
