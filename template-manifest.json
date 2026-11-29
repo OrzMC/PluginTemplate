@@ -11,6 +11,7 @@
     "on_conflict": "stop_and_report",
     "never_force_overwrite": true,
     "managed_paths": [
+      "template-manifest.json",
       "settings.gradle.kts",
       "build.gradle.kts",
       "gradle.properties",
