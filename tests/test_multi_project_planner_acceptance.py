@@ -134,7 +134,8 @@ class MultiProjectPlannerAcceptanceTests(unittest.TestCase):
         (project / "template-manifest.json").write_text(
             json.dumps(manifest(version), indent=2) + "\n", encoding="utf-8"
         )
-        info = {"project_slug": name.lower(), "package_name": "cn.example.plugin",\n                "package_path": "cn/example/plugin"}
+        info = {"project_slug": name.lower(), "package_name": "cn.example.plugin",
+                "package_path": "cn/example/plugin"}
         if source_commit is not None:
             info["provenance"] = {
                 "template_id": TEMPLATE_ID,
