@@ -111,6 +111,18 @@ def merge_text(base: bytes, project: bytes, target: bytes, path: str) -> bytes:
         return result.stdout
 
 
+def git_worktree_clean(root: Path) -> bool | None:
+    result = subprocess.run(
+        ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip() == ""
+
+
 def git_revision(root: Path) -> str | None:
     result = subprocess.run(
         ["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
@@ -191,6 +203,9 @@ def prepare_changes(base_root: Path, target_root: Path, project_root: Path) -> t
         "base_commit": git_revision(base_root),
         "target_commit": git_revision(target_root),
         "project_head": git_revision(project_root),
+        "base_worktree_clean": git_worktree_clean(base_root),
+        "target_worktree_clean": git_worktree_clean(target_root),
+        "project_worktree_clean": git_worktree_clean(project_root),
         "operations": operations,
         "staged_files": sorted(changes),
     }
@@ -244,6 +259,11 @@ def main(argv: list[str] | None = None) -> int:
         changes, report = prepare_changes(base, target, project)
         print(json.dumps(report, ensure_ascii=False, indent=2))
         if args.stage:
+            clean_keys = ("base_worktree_clean", "target_worktree_clean", "project_worktree_clean")
+            if any(report.get(key) is not True for key in clean_keys):
+                raise ValueError(
+                    "staging requires clean Git checkouts for base template, target template and project"
+                )
             write_staging_bundle(args.stage_dir, changes, report, project)
             print(f"Staging bundle created outside project: {args.stage_dir.resolve()}")
         else:
