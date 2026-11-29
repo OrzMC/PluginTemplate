@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew --no-daemon clean check build "-Pversion=${{ steps.version.outputs.value }}"
-          jar_file="$(find plugin-paper/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' -print -quit)"
+          jar_file="$(find plugin-paper/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-folia-acceptance.jar' -print -quit)"
           test -n "$jar_file"
           bash scripts/inspect-jar.sh "$jar_file"
           sha256sum "$jar_file" > "$jar_file.sha256"
