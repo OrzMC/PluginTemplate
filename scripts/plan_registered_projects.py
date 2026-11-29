@@ -87,8 +87,8 @@ def archive_commit(repository: Path, commit: str, destination: Path) -> None:
                     target.write_bytes(source.read())
                 else:
                     raise ValueError("template archive contains a symlink or unsupported file type")
-    except Exception:
-        raise
+    except tarfile.TarError as exc:
+        raise ValueError("template commit archive is invalid") from exc
 
 
 def validate_reports(discovery: dict[str, Any], drift: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, dict[str, Any]]]:
@@ -227,6 +227,11 @@ def plan_projects(discovery: dict[str, Any], drift: dict[str, Any],
                 results.append(record)
                 continue
             source_commit = drift_item.get("source_commit")
+            if not isinstance(source_commit, str) or re.fullmatch(r"[0-9a-f]{40}", source_commit) is None:
+                record["status"] = "unknown"
+                record["reason"] = "drift report has no valid immutable source commit"
+                results.append(record)
+                continue
             if source_commit != provenance.get("source_commit"):
                 record["status"] = "blocked"
                 record["reason"] = "drift report source commit differs from local project provenance"
