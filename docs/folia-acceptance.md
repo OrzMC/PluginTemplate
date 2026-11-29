@@ -27,7 +27,7 @@ The script creates a disposable server directory, downloads and verifies the lat
 
 ## Additional runtime acceptance
 
-The live scheduler harness verifies GlobalRegionScheduler, RegionScheduler (including a region-owned block read), EntityScheduler for a live ArmorStand, AsyncScheduler, and the entity-retirement callback after removing a scheduled entity. The smoke runner waits for `FOLIA_ACCEPTANCE_PASS` before shutting down. The harness JAR is a test-only artifact and is never included in the production template JAR.
+The live scheduler harness verifies GlobalRegionScheduler, RegionScheduler (including a region-owned block read), EntityScheduler for a live ArmorStand, AsyncScheduler, the entity-retirement callback after removing a scheduled entity, and EntityScheduler continuity after an asynchronous cross-region teleport. The smoke runner waits for `FOLIA_ACCEPTANCE_PASS` before shutting down. The harness JAR is a test-only artifact and is never included in the production template JAR.
 
 The automated smoke still does not replace the full sender/context matrix. A separate disposable Folia 26.3 runtime must verify:
 
@@ -59,7 +59,7 @@ Record exact Folia build, Java vendor/version, OS, artifact SHA-256, smoke repor
 - Observed checks: help probe, plugin enabled, `/template`, `/template reload`, clean shutdown; process exit code 0.
 - Paper in the same CI run: Paper 26.3 STABLE build 263; same command/reload/shutdown checks passed; process exit code 0.
 
-This is the initial server smoke only. It does not complete the player EntityScheduler, RegionScheduler, cross-region movement, entity-retirement, or full Folia thread-safety matrix. The real plugin descriptor must remain without `folia-supported: true` until those gates pass.
+This paragraph records the initial console-only smoke run. Subsequent live scheduler harness evidence below now covers global/region/entity/async scheduling, entity retirement and cross-region EntityScheduler continuity. Player/command-block sender-context checks and final real-descriptor validation remain open.
 
 
 ## Live scheduler harness evidence
@@ -72,4 +72,19 @@ This is the initial server smoke only. It does not complete the player EntitySch
 - Template test artifact: `folia_test_metadata_injected: true`; the production artifact remains unchanged and the actual plugin descriptor still does not declare Folia support.
 - Shutdown: clean server shutdown and process exit code 0.
 
-Remaining live acceptance gaps are sender-specific: a player command's response through EntityScheduler, a command-block sender's response through RegionScheduler, and entity task continuity while a player/entity moves across regions. These require an interactive player or equivalent controlled runtime test.
+Remaining live acceptance gaps are sender-specific: a player command's response through EntityScheduler and a command-block sender's response through RegionScheduler. These require an interactive player or equivalent controlled runtime test.
+
+
+## Cross-region scheduler evidence (latest)
+
+- CI: [run #46266576646](https://github.com/OrzMC/PluginTemplate/actions/runs/46266576646) — success.
+- CodeQL: [run #46266576654](https://github.com/OrzMC/PluginTemplate/actions/runs/46266576654) — success; build includes the separate Folia harness source set.
+- Folia 26.3 STABLE build 29, Temurin Java 25.0.5.1.
+- The harness captures the entity's scheduler before calling `teleportAsync` to x=512, waits for teleport completion, then schedules work through the captured EntityScheduler. The callback verifies the entity is at the destination before emitting `FOLIA_CROSS_REGION_ENTITY_PASS`.
+- The overall `FOLIA_ACCEPTANCE_PASS` barrier is not emitted until the cross-region callback, entity retirement callback, global, region and async checks all complete.
+- The Folia smoke runner reports `folia_scheduler_harness: true`, clean shutdown and process exit code 0.
+
+Still pending: interactive player command reply, command-block sender reply, and final validation with the real plugin descriptor declaring Folia support.
+
+
+For the remaining player and command-block sender checks, follow the [interactive acceptance handoff](folia-interactive-acceptance-handoff.md).
