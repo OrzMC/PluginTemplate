@@ -96,7 +96,7 @@ def version_relation(source_version: str, target_version: str) -> str:
 
 def classify_project(project: dict[str, Any], target: dict[str, Any],
                      comparison_cache: dict[str, dict[str, Any] | GitHubCLIError],
-                     api=run_gh_api) -> dict[str, Any]:
+                     api=run_gh_api, max_comparisons: int = 500) -> dict[str, Any]:
     repository = project.get("repository")
     status = project.get("status", "unknown")
     record: dict[str, Any] = {
@@ -186,6 +186,8 @@ def classify_project(project: dict[str, Any], target: dict[str, Any],
         return record
 
     if source_commit not in comparison_cache:
+        if len(comparison_cache) >= max_comparisons:
+            raise ValueError(f\"unique source commits exceed safety limit {max_comparisons}; rerun with an explicitly higher --max-comparisons\")
         try:
             comparison_cache[source_commit] = compare_commits(
                 target["repository"], source_commit, target["commit"], api
