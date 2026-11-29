@@ -22,7 +22,7 @@ The test uses a temporary template Git repository and temporary generated-projec
 | MismatchPlugin | blocked; provenance/version mismatch |
 | MissingPlugin | unknown; checkout unavailable |
 
-Two projects share the same immutable base commit; the drift comparison is expected to be reused. The test snapshots every project file, Git HEAD and worktree status before and after planning.
+Two projects share the same immutable base commit; the drift comparison is expected to be reused. The test fixtures use complete generated-project identity metadata (`package_name` and `package_path`). It snapshots every project file, Git HEAD and worktree status before and after planning.
 
 ## Run
 
