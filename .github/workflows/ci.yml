@@ -41,11 +41,17 @@ jobs:
             --plugin-name ExamplePlugin \
             --package-name com.example.plugin \
             --command-name example \
+            --version 1.2.3 \
+            --description "Example Paper plugin" \
+            --author "Example Authors" \
             --apply
           (
             cd "$RUNNER_TEMP/ExamplePlugin"
-            ./gradlew --no-daemon clean check build
-            bash scripts/inspect-jar.sh
+            ./gradlew --no-daemon clean check build -Pversion=1.2.3
+            jar_file="$(find plugin-paper/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' -print -quit)"
+            bash scripts/inspect-jar.sh "$jar_file"
+            unzip -p "$jar_file" plugin.yml | grep -Fx "version: '1.2.3'"
+            unzip -p "$jar_file" plugin.yml | grep -Fx 'description: "Example Paper plugin"'
           )
       - name: Inspect plugin JAR
         run: bash scripts/inspect-jar.sh
