@@ -40,7 +40,7 @@ P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is
 - [x] Configure Hangar Publish Plugin 0.1.4 for Paper 26.3; Hangar's `Supports Folia` project tag is a maintainer-side setting (PR #62)
 - [x] Configure Modrinth Minotaur 2.10.0 for Paper + Folia 26.3 loaders (PR #62)
 - [x] Tag-driven workflow publishes the same `plugin-paper:jar` to Hangar, Modrinth and GitHub Releases; only stable `vX.Y.Z` tags publish
-- [x] Validate required project variables/tokens fail closed; add regression coverage and CI checks for both Gradle publishing tasks (CI #46268280019; CodeQL #46268280047)
+- [x] Validate required project variables/tokens fail closed; executable subprocess tests verify missing/blank settings reject and complete settings pass without echoing values (PR #64; CI #46268852947; CodeQL #46268852948)
 - [ ] Configure real marketplace project IDs/secrets and verify a live upload with matching version and JAR SHA-256
 
 ## P5 — Safe evolution
