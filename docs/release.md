@@ -38,8 +38,10 @@ A version is not shippable until users can read **what changed** and **what the 
   and is written to the Hangar main page and the Modrinth project body on every tag; the release also
   re-reads both pages afterwards and fails when they still differ from the document.
 - Published versions can be backfilled: `python3 scripts/sync_version_changelog.py --version 1.0.0 --apply`
-  (or `gh workflow run marketplace-pages.yml -f apply=true -f version_changelog=1.0.0`). Modrinth supports
-  editing a version's changelog; Hangar has no API for it, so the script prints the text to paste in the web UI.
+  (or `gh workflow run marketplace-pages.yml -f apply=true -f version_changelog=1.0.0`). Two platform limits were
+  verified on 1.0.0: **Hangar** has no API to edit a published version (405 on every version write route), so the
+  script prints the text to paste in the web UI; **Modrinth** answers 404 to `GET`/`PATCH` on a project under review
+  (even with the token, even for a known version ID), so the changelog can only be backfilled after approval.
 
 ## Release sequence
 
