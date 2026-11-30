@@ -38,6 +38,9 @@ jobs:
 
       - name: Show the current drift (dry-run)
         if: ${{ !inputs.apply }}
+        env:
+          HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
         run: python3 scripts/sync_platform_pages.py
 
       - name: Sync pages from docs/platform-listings.md
@@ -45,6 +48,8 @@ jobs:
         env:
           HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
         run: python3 scripts/sync_platform_pages.py --apply
 
       - name: Backfill a published version's changelog
@@ -60,4 +65,7 @@ jobs:
 
       - name: Verify with the read-only audit
         if: ${{ always() }}
+        env:
+          HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
         run: python3 scripts/platform_audit.py || true

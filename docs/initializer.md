@@ -60,3 +60,20 @@ The artifact version is **not** hardcoded into the generated project: `build.gra
 The Java entry-point class remains TemplatePlugin and the registrar remains TemplateCommandRegistrar; these are implementation type names, not deployment identity. Renaming types can be a later explicit option, rather than an implicit side effect.
 
 The initializer is intentionally conservative: it performs explicit known-token replacements, not a broad replacement of every occurrence of the word template.
+
+## First release in a generated project
+
+The generated project keeps the template's release pipeline, so only project-specific data needs replacing:
+
+1. **Marketplace identity** — rewrite [`platform-listings.md`](platform-listings.md) (name, one-liner, links, category,
+   platform versions) and drop the template's 核对记录 rows. Publishing and page sync read the **repository variables**
+   `HANGAR_PROJECT_ID` (namespace/slug, e.g. `OrzMC/DemoPlugin`) and `MODRINTH_PROJECT_ID`, so the generated project never
+   writes the template's pages.
+2. **Credentials** — add repository secrets `HANGAR_API_TOKEN` (`create_version` + `edit_page`) and `MODRINTH_TOKEN`
+   (`CREATE_VERSION` + `WRITE_PROJECT`); `HANGAR_PROJECT_ID` / `MODRINTH_PROJECT_ID` as variables.
+3. **Release notes** — `CHANGELOG.md` ships with the template's history; replace it with your own `## [x.y.z]` sections.
+   Tagging fails closed without a section for that version.
+4. **Version** — the tag is authoritative (`-Pversion=<tag>`); `template-manifest.json`'s `template.version` tracks the
+   template baseline for upgrade planning, not your plugin version.
+5. **Housekeeping** — the entry classes stay `TemplatePlugin` / `TemplateCommandRegistrar` (implementation names, see above);
+   rename them in one commit if you want project-specific names.
