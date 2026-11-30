@@ -100,6 +100,19 @@ class HangarSyncTests(unittest.TestCase):
         self.assertEqual(seen["token"], "HangarAuth secret")
         self.assertEqual(seen["payload"]["content"], LONG_PAGE)
 
+    def test_read_does_not_send_the_api_key(self):
+        seen = {}
+
+        def get_text(url, token=None):
+            seen["token"] = token
+            return "old"
+
+        sync_hangar(
+            "PluginTemplate", CONTENT, "secret", apply=False,
+            get_text=get_text, request_json=lambda *a: (200, None),
+        )
+        self.assertIsNone(seen["token"])
+
     def test_apply_without_token_is_an_error(self):
         with self.assertRaises(RuntimeError):
             sync_hangar(
