@@ -8,6 +8,11 @@ on:
         required: false
         default: false
         type: boolean
+      version_changelog:
+        description: "Optional: backfill this version's marketplace changelog from CHANGELOG.md (e.g. 1.0.0)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -36,6 +41,15 @@ jobs:
           HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: python3 scripts/sync_platform_pages.py --apply
+
+      - name: Backfill a published version's changelog
+        if: ${{ inputs.version_changelog != '' }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          python3 scripts/sync_version_changelog.py \
+            --version "${{ inputs.version_changelog }}" \
+            ${{ inputs.apply && '--apply' || '' }}
 
       - name: Verify with the read-only audit
         if: ${{ always() }}

@@ -1,0 +1,48 @@
+# Changelog
+
+本文件是**发版时面向用户**的版本说明来源：`release.yml` 会在打 tag 时取出对应版本小节，
+同时写入 GitHub Release notes、Hangar 版本 changelog 和 Modrinth 版本 changelog。
+缺少对应小节会让发版**直接失败**（fail-closed），避免发出"没有说明"的版本。
+
+格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循语义化版本。
+写的时候以"用户拿到这一版需要知道什么"为准：新增/变更/修复/**升级须知**（需要用户手动做什么）。
+
+## [Unreleased]
+
+## [1.0.0] - 2026-11-30
+
+首个正式版本：同一份 JAR 支持 Paper 26.3 与 Folia 26.3，并打通三平台发版。
+
+### 新增
+
+- **Paper 26.3 + Folia 26.3 双平台支持**：`folia-supported: true` 是在同一 JAR 双端运行验收通过后才声明的，
+  调度器统一抽象为 Global / Region / Entity / Async 四类，任务归属到模块作用域并在关闭时回收。
+- **项目初始化器** `scripts/init_project.py`：从本模板生成独立插件项目（改名、改包、改命令、改权限前缀），
+  默认干跑，`--apply` 才写盘，并把模板来源（版本 + 提交）写入 `project-info.json`。
+- **模板升级规划器**（只读）：列出受管文件的三方差异，绝不自动改写项目；自动合并仍然**关闭**。
+- **三平台发版**：tag 触发构建 → 校验 → Hangar + Modrinth + GitHub Release，三处使用同一 JAR 与同一 SHA-256。
+
+### 变更
+
+- 构建基线为 Java 25 + Gradle Kotlin DSL；`plugin-core` 不依赖 Bukkit/Paper，平台集成集中在 `plugin-paper`。
+- 发版说明改为从本文件提取（不再使用 GitHub 自动生成的 commit 列表），项目概览页仍由
+  `docs/platform-listings.md` 在发版时同步到 Hangar / Modrinth。
+
+### 修复
+
+- 生成的项目里自带冒烟脚本会把模板命令 `template` 写死，导致新项目自身 smoke 超时；现在改为读取项目的
+  实际命令（`project-info.json`）。
+- 只设置 `JAVA_HOME` 时 `scripts/inspect-jar.sh` 找不到 `jar`；现在优先使用 `$JAVA_HOME/bin/jar`。
+
+### 升级须知
+
+- 从 `0.0.1` 升级：无需改动配置，直接替换 JAR。
+- 若你从本模板生成过项目，请拉取本版本的模板升级规划（只读），按报告决定是否合入；不会被自动改写。
+
+## [0.0.1] - 2026-11-30
+
+验收版（pre-release 性质的第一个 tag）：验证 tag → 三平台发布链路，包含 Folia 支持声明与市场页面/图标同步。
+
+[Unreleased]: https://github.com/OrzMC/PluginTemplate/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/OrzMC/PluginTemplate/compare/v0.0.1...v1.0.0
+[0.0.1]: https://github.com/OrzMC/PluginTemplate/releases/tag/v0.0.1

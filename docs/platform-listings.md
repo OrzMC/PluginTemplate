@@ -22,6 +22,7 @@
 | 服务端 | Paper 26.3 / Folia 26.3（`folia-supported: true`，同 JAR 双端验收通过） |
 | 发布渠道 | Hangar `Release`；标签只接受稳定语义版本 `vX.Y.Z` |
 | 平台版本 | `PAPER` 26.3；Modrinth loaders `paper` + `folia`，game version `26.3` |
+| 版本 changelog | 来源是仓库 [`CHANGELOG.md`](../CHANGELOG.md) 的对应版本小节：发版时 `scripts/release_notes.py` 提取后交给两个发布器（Hangar 版本 `changelog`、Minotaur 版本 `changelog`），并作为 GitHub Release 正文；缺小节即发版失败。已发布版本可用 `scripts/sync_version_changelog.py --version <x.y.z> --apply` 回填（Hangar 无版本编辑 API，脚本会打印待粘贴文本） |
 | 图标 | `assets/branding/icon.png`（1254 × 1254，单一高分辨率资产；维护规则见 [`assets/branding/README.md`](../assets/branding/README.md)）；平台侧由网页上传，`platform_audit.py` 校验图标是否存在 |
 | 只能网页改 | Hangar：名称、一句话简介、分类、关键词、链接、图标；Modrinth：名称、slug、图标、画廊、审核状态 |
 
