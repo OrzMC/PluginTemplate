@@ -10,7 +10,16 @@ if [[ ! -f "$jar_file" ]]; then
   exit 1
 fi
 
-contents="$(jar tf "$jar_file")"
+jar_bin="${JAVA_HOME:+${JAVA_HOME%/}/bin/jar}"
+if [[ ! -x "$jar_bin" ]]; then
+  jar_bin="$(command -v jar || true)"
+fi
+if [[ -z "$jar_bin" ]]; then
+  echo "jar not found: set JAVA_HOME to a JDK 25 install or put jar on PATH" >&2
+  exit 127
+fi
+
+contents="$("$jar_bin" tf "$jar_file")"
 for required in \
   "plugin.yml" \
   "cn/orzmc/template/paper/TemplatePlugin.class" \

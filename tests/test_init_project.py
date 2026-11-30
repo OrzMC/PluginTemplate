@@ -1,5 +1,6 @@
 import argparse
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -8,6 +9,39 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from init_project import instantiate, plan, project_slug, validate
+
+
+def clean_source_copy(target: Path) -> Path:
+    """Copy the tracked files into a throwaway Git repository.
+
+    ``instantiate`` refuses a dirty source worktree (provenance must be
+    reproducible), so a test that used this checkout directly went red whenever a
+    developer had uncommitted edits - which reads as a flaky suite. The copy keeps
+    the test independent of the surrounding worktree state.
+    """
+    root = Path(__file__).resolve().parents[1]
+    tracked = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z"],
+        check=True, capture_output=True,
+    ).stdout.split(b"\0")
+    for raw in tracked:
+        if not raw:
+            continue
+        relative = Path(raw.decode())
+        source = root / relative
+        if not source.is_file():
+            continue
+        destination = target / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+    subprocess.run(["git", "-C", str(target), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(target), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(target), "-c", "user.name=test", "-c", "user.email=test@example.com",
+         "commit", "-q", "-m", "initial"],
+        check=True,
+    )
+    return target
 
 
 class InitializerTests(unittest.TestCase):
@@ -125,8 +159,8 @@ class InitializerTests(unittest.TestCase):
         """Regression for P5.4c D1: a blanket ``/template`` rewrite corrupted
         ``refs/heads/template-upgrade/...`` inside the generated project, so every
         generated project started with a red CI run."""
-        source = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as temp:
+            source = clean_source_copy(Path(temp) / "source")
             output = Path(temp) / "generated"
             instantiate(source, output, validate(self.args()))
             upgrade_tests = (output / "tests/test_template_upgrade_pr.py").read_text(encoding="utf-8")
