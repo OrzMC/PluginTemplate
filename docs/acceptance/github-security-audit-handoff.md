@@ -359,18 +359,15 @@ gh api -X PATCH repos/OrzMC/OrzMC/code-scanning/default-setup -f state=not-confi
 
 | # | 变更 | 仓库 |
 |---|---|---|
-| H1 | `secret_scanning_validity_checks` disabled → enabled | 两仓（公开仓免费） |
+| H1 | `secret_scanning_validity_checks` disabled → enabled | 两仓 |
 | H2 | `secret_scanning_non_provider_patterns` disabled → enabled | 两仓 |
 | H3 | 私密漏洞报告 disabled → enabled | PluginTemplate（OrzMC 已开启） |
 | H4 | 补记 ruleset 新参数到 §2.1 | 本文档（无需 GitHub 变更） |
 
-> 实测教训：H1/H2 的 `PATCH /repos/{owner}/{repo}` 会返回 **200 但静默忽略**，需在 UI 开启；详见 §7.2。
+> ⚠️ **H1/H2 已作废**：两者属于付费产品 GitHub Secret Protection，本组织为 free 计划、GHAS 席位为 0，无法开启（详见 §7.2）。项目口径为**只用免费能力**，不要再尝试。
 
 ```bash
-# H1–H3 均走 PATCH /repos/{owner}/{repo}，一次可合并为一次调用
-gh api -X PATCH repos/OrzMC/PluginTemplate \
-  -F 'security_and_analysis[secret_scanning_validity_checks][status]=enabled' \
-  -F 'security_and_analysis[secret_scanning_non_provider_patterns][status]=enabled'
+# H1/H2 已作废（需付费授权）；H3 走 PUT 端点
 gh api -X PUT repos/OrzMC/PluginTemplate/private-vulnerability-reporting
 ```
 
@@ -412,14 +409,37 @@ gh api -X PATCH repos/OrzMC/OrzMC/code-scanning/default-setup -f state=not-confi
 gh api -X DELETE repos/OrzMC/PluginTemplate/private-vulnerability-reporting
 ```
 
-### 7.2 已尝试但**未生效**（不得记为已开启）
+### 7.2 Validity checks / generic patterns：**免费计划下不可开启**（2026-11-30 结论）
 
 | # | 变更 | 仓库 | 结果 |
 |---|---|---|---|
-| H1 | `secret_scanning_validity_checks` → enabled | PluginTemplate / OrzMC | `PATCH /repos/{owner}/{repo}` 返回 **200**，但 `GET` 回读仍为 `disabled`；两种 payload（嵌套 `security_and_analysis` 对象、`-f 'security_and_analysis[...]'` 点式）均已试过，**两次均被服务端接受但未应用** |
-| H2 | `secret_scanning_non_provider_patterns` → enabled | 同上 | 同上 |
+| H1 | `secret_scanning_validity_checks` → enabled | PluginTemplate / OrzMC | **无法开启**。该字段已从 `PATCH /repos/{owner}/{repo}`（`repos/update`）的请求 schema 中**移除**，只存在于组织/企业级 code security configuration；仓库级写入返回 **200 但被忽略** |
+| H2 | `secret_scanning_non_provider_patterns` → enabled | 同上 | **无法开启**。字段仍在 repo schema 内，但 3 次尝试（嵌套对象 ×2 + 显式 `X-GitHub-Api-Version`）均 **200 且回读仍 `disabled`** |
 
-结论：这两项当前状态仍为 **Disabled**。REST 写入被静默忽略，推测需要 GitHub UI（Settings → Code security and analysis）或组织级 Secret Protection 配置，当前的 OAuth token scopes（无 `security_events`）可能也是因素之一。**这不是权限报错（无 403），所以不能推断为策略禁止，只能记为「API 写入无效，需 UI 人工开启」。**
+**根因：这两项属于付费产品 GitHub Secret Protection，本组织不具备授权。**
+
+```
+gh api orgs/OrzMC --jq .plan                                    → {"name":"free"}
+gh api orgs/OrzMC/settings/billing/advanced-security           → total=0, maximum=0（零席位）
+gh api orgs/OrzMC/code-security/configurations                 → 只有 GitHub 自带的 "GitHub recommended"，未挂任何仓库
+```
+
+GitHub 当前文档原文：*"Scanning for generic patterns is available for the following repository types: Organization-owned repositories **on GitHub Team with GitHub Secret Protection enabled**"*；创建配置时服务端报错 `400: GitHub advanced security must be enabled when any GHAS feature is set to enabled`，同样证明 validity checks 被归为 GHAS 特性。
+
+**项目口径：只用免费能力。** 公开仓免费可获得并已开启的是 `secret scanning` + `push protection`；`validity checks` / `generic patterns` 保持 **Disabled**，不做任何付费配置。
+
+### 7.2.1 安全配置（security configurations）路线实测不可行
+
+尝试过组织级配置（创建 → 挂载 → 强制）以一次性覆盖多个仓库，结论如下：
+
+| 观察 | 结论 |
+|---|---|
+| `enforcement: unenforced` 挂载后仓库值**不变** | 非强制配置只是“建议”，不写入仓库 |
+| 改 `enforcement: enforced` 后 RealTime 的 `secret_scanning`/`push_protection` 从 disabled 变 enabled | 强制配置会真实生效 |
+| 想构造“纯免费配置”时：`advanced_security: disabled` + `secret_scanning: enabled` → `422 advanced security must be enabled when any GHAS feature is set to enabled` | **配置机制本身以 GHAS 为前提**，无法表达“免费基线” |
+| 改 `advanced_security` 与关闭 GHAS 特性必须分两次 PATCH（先关特性、再关 GHAS），且仍被拒绝 | 无“两步走”绕过路径 |
+
+因此该配置已被**删除**（`DELETE /orgs/OrzMC/code-security/configurations/305321` → 204），三个仓库均已脱离挂载（`GET /repos/{repo}/code-security-configuration` → 204）。仓库级免费设置保持原样，GHAS 席位仍为 0。
 
 ### 7.3 按决定**未执行**
 

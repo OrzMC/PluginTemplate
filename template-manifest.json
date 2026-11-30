@@ -2,7 +2,7 @@
   "schema_version": 1,
   "template": {
     "id": "org.orzmc.paper-plugin",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "source_repository": "https://github.com/OrzMC/PluginTemplate"
   },
   "upgrade_policy": {

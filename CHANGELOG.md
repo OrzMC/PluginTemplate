@@ -9,19 +9,30 @@
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-11-30
+
+安全修复版：把 7 个受安全公告影响的传递依赖钉到已修复版本。
+
 ### 安全
 
-- **7 个受安全公告影响的传递依赖已升到修复版本**：`guava 33.7.2-jre`、`log4j-api 2.26.1`、
-  `plexus-utils 3.6.1`、`commons-lang3 3.18.0`（`paper-api` / `mockbukkit` 传递依赖），以及
-  `httpclient5 5.6.3`、`httpcore5 5.4.3`、`httpcore5-h2 5.4.3`（Hangar 发布插件的构建类路径）。
-  覆盖范围与原因见 [`docs/security.md`](docs/security.md) 的「Dependency security overrides」。
+- **7 个依赖升到修复版本**：`guava 33.7.2-jre`、`log4j-api 2.26.1`、`plexus-utils 3.6.1`、
+  `commons-lang3 3.18.0`（`paper-api` / `mockbukkit` 传递依赖），以及 `httpclient5 5.6.3`、
+  `httpcore5 5.4.3`、`httpcore5-h2 5.4.3`（Hangar 发布插件的构建类路径）。
+  覆盖范围、缘由与移除条件见 [`docs/security.md`](docs/security.md) 的「Dependency security overrides」。
+- 仓库自身的 `ci.yml` 补上 `permissions: contents: read`，修复 CodeQL 的
+  `actions/missing-workflow-permissions` 告警，构建与校验步骤所需的权限不变。
+- 文档新增 [`docs/security.md`](docs/security.md) 的「Secret scanning tiers」：
+  validity checks 与 generic patterns 属付费产品 GitHub Secret Protection，本模板**只用免费能力**，
+  因此明确不启用，也不再按“仅需在设置里打开”的做法尝试。
 
 ### 升级须知
 
-- 这些版本**不随插件 JAR 分发**：`paper-api` 的传递依赖由服务端在运行时提供，HTTP 客户端只存在于
-  发布插件的构建类路径。因此升级后**无需**改动服务器或插件运行配置。
-- 若你曾在本模板生成的项目里手工锁定过上述依赖的版本，请确认不低于上表版本，否则本地构建仍可能
+- 上述依赖**不随插件 JAR 分发**：`paper-api` 的传递依赖由服务端在运行时提供，HTTP 客户端只存在于
+  发布插件的构建类路径。升级后**无需**改动服务器或插件运行配置。
+- 若你曾在本模板生成的项目里手工锁定过这些依赖的版本，请确认不低于上表版本，否则本地构建仍可能
   解析到受影响版本。
+- 从旧模板升级的项目，本次会更新 `build.gradle.kts` / `plugin-paper/build.gradle.kts` / `.github/workflows/ci.yml`；
+  这是模板托管路径，三向合并时若你自己改过同几处需按冲突提示处理。
 
 ## [1.0.1] - 2026-11-30
 
