@@ -41,6 +41,23 @@ The workflow uses CodeQL Action v4, JDK 25, Gradle's configured wrapper and a ma
 
 The workflow requires the repository to permit GitHub Actions and the `security-events: write` permission. CodeQL results appear under Security → Code scanning after the first successful upload. A successful build alone does not mean CodeQL analysis or SARIF upload succeeded.
 
+## Secret scanning tiers: free vs paid
+
+This project deliberately uses **free-tier features only**. For public repositories Secret scanning and Push
+protection are free and enabled. The following are part of the paid product **GitHub Secret Protection** and
+are intentionally **not** enabled:
+
+- Validity checks (`secret_scanning_validity_checks`)
+- Non-provider / generic patterns (`secret_scanning_non_provider_patterns`)
+- Extended metadata checks and AI-detected generic secrets
+- Organization-level security configurations that manage the above (they require
+  `advanced_security: enabled`, which is the paid GitHub Advanced Security switch)
+
+Do not try to enable them through the repository API or the settings UI: `repos/update` no longer accepts
+`secret_scanning_validity_checks` at all, repository-level writes for `secret_scanning_non_provider_patterns`
+are silently ignored (HTTP 200, value unchanged), and the code security configuration endpoint rejects any
+configuration whose `advanced_security` is `disabled` while Secret Protection features are `enabled`.
+
 ## Required repository settings
 
 The GitHub connector used for repository changes cannot enable repository security settings. A repository administrator must verify these once in **Settings → Security & analysis**:
@@ -48,9 +65,11 @@ The GitHub connector used for repository changes cannot enable repository securi
 1. Enable **Dependency graph**.
 2. Enable **Dependabot alerts**.
 3. Enable **Dependabot security updates**.
-4. Enable **Secret scanning** and alerts, if the controls are available for the repository.
-5. Enable **Push protection** for the repository if the account/repository plan exposes it.
-6. Confirm CodeQL is configured in exactly one mode: the advanced workflow in this repository or GitHub's default setup, not both.
+4. Enable **Secret scanning** and alerts, and **Push protection** if the repository plan exposes them.
+5. Do **not** enable validity checks, generic patterns or organization security configurations: they require the
+   paid GitHub Secret Protection / Advanced Security entitlement (see "Secret scanning tiers" above).
+6. Confirm CodeQL is configured in exactly one mode: the advanced workflow in this repository or GitHub's
+   default setup, not both.
 
 GitHub documents secret scanning as free for public repositories. Dependency graph and Dependabot alerts are not necessarily enabled by default for public repositories; the dependency submission workflow requires the dependency graph feature to be enabled before it can populate the graph.
 
