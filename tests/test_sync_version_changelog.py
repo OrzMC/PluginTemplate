@@ -70,6 +70,43 @@ class ModrinthChangelogTests(unittest.TestCase):
             module.sync_modrinth("khS9imv8", "1.0.0", NOTES, None, apply=True, request_json=request_json)
 
 
+class PendingModeTests(unittest.TestCase):
+    def test_404_is_pending_when_tolerated(self) -> None:
+        import contextlib, io  # noqa: PLC0415
+
+        def request_json(method, url, token, payload):
+            return 404, None
+
+        original = module.http_request_json
+        module.http_request_json = request_json
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = module.main(
+                    ["--version", "1.0.0", "--apply", "--tolerate-unavailable",
+                     "--modrinth-token", "token", "--modrinth-version-id", "YtOsCTk5"]
+                )
+        finally:
+            module.http_request_json = original
+        self.assertEqual(code, 0)
+
+    def test_404_still_fails_without_the_flag(self) -> None:
+        import contextlib, io  # noqa: PLC0415
+
+        def request_json(method, url, token, payload):
+            return 404, None
+
+        original = module.http_request_json
+        module.http_request_json = request_json
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = module.main(
+                    ["--version", "1.0.0", "--apply", "--modrinth-token", "token", "--modrinth-version-id", "YtOsCTk5"]
+                )
+        finally:
+            module.http_request_json = original
+        self.assertEqual(code, 2)
+
+
 class HangarTests(unittest.TestCase):
     def test_hangar_reports_a_manual_step_with_the_url(self) -> None:
         result = module.report_hangar("PluginTemplate", "1.0.0")
