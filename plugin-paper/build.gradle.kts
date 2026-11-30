@@ -5,6 +5,22 @@ import org.gradle.api.tasks.testing.TestDescriptor
 import org.gradle.api.tasks.testing.TestListener
 import org.gradle.api.tasks.testing.TestResult
 
+// The Hangar publishing plugin pulls httpclient5 5.5.1 into this project's build
+// classpath. Force the patched releases here: they are build-time only (the
+// plugin talks to the Hangar API during `publish`) and never ship in the plugin
+// JAR. Keep this in sync with docs/security.md.
+buildscript {
+    configurations.classpath {
+        resolutionStrategy {
+            force(
+                "org.apache.httpcomponents.client5:httpclient5:5.6.3",
+                "org.apache.httpcomponents.core5:httpcore5:5.4.3",
+                "org.apache.httpcomponents.core5:httpcore5-h2:5.4.3",
+            )
+        }
+    }
+}
+
 plugins {
     id("java")
     id("io.papermc.hangar-publish-plugin") version "0.1.4"

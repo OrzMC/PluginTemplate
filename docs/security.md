@@ -10,6 +10,27 @@ The dependency graph powers GitHub's dependency inventory and Dependabot vulnera
 
 `.github/dependabot.yml` checks the Gradle dependency declarations and GitHub Actions references weekly. Dependabot opens bounded update PRs (maximum five open PRs per ecosystem). Review update PRs through the normal build, unit-test, and real Paper smoke gates.
 
+## Dependency security overrides
+
+Transitive dependencies of the provided APIs can lag behind published security fixes. Two explicit override
+points pin the first patched release for every open advisory, so a template build never resolves a version
+known to be vulnerable:
+
+| Where | Module | Forced version | Why it is there |
+|---|---|---|---|
+| `build.gradle.kts` (`subprojects`) | `com.google.guava:guava` | `33.7.2-jre` | Transitive of `paper-api` |
+| `build.gradle.kts` (`subprojects`) | `org.apache.logging.log4j:log4j-api` | `2.26.1` | Transitive of `paper-api` |
+| `build.gradle.kts` (`subprojects`) | `org.codehaus.plexus:plexus-utils` | `3.6.1` | Transitive of `paper-api` via the Maven resolver |
+| `build.gradle.kts` (`subprojects`) | `org.apache.commons:commons-lang3` | `3.18.0` | Transitive of `mockbukkit` / `paper-api` via `maven-artifact` |
+| `plugin-paper/build.gradle.kts` (`buildscript`) | `org.apache.httpcomponents.client5:httpclient5` | `5.6.3` | Pulled in by `io.papermc.hangar-publish-plugin` |
+| `plugin-paper/build.gradle.kts` (`buildscript`) | `org.apache.httpcomponents.core5:httpcore5` | `5.4.3` | Transitive of `httpclient5` |
+| `plugin-paper/build.gradle.kts` (`buildscript`) | `org.apache.httpcomponents.core5:httpcore5-h2` | `5.4.3` | Transitive of `httpclient5` |
+
+These overrides are compile/test/build-time only. Paper supplies the runtime copies of the `paper-api`
+transitives, and the HTTP client versions exist only on the publishing plugin's build classpath, so nothing
+here changes what a user's server loads. Remove an override once the upstream declaration already resolves
+at or above the patched version.
+
 ## CodeQL static analysis
 
 `.github/workflows/codeql.yml` runs advanced CodeQL analysis for Java/Kotlin on pushes to `main`, pull requests targeting `main`, weekly on Monday at 11:30 Beijing time, and manual dispatch.
