@@ -67,6 +67,23 @@ A version is not shippable until users can read **what changed** and **what the 
    Run it on demand with `gh workflow run marketplace-pages.yml -f apply=true`; the tokens need `edit_page` (Hangar)
    and `WRITE_PROJECT` (Modrinth) on top of the publish scopes.
 
+## Release v1.0.2 (2026-11-30)
+
+Security-only release: seven transitive dependencies pinned to their first patched versions. Tag `v1.0.2` on `f849102`,
+run `46431663399` green. A build-only dry run (`gh workflow run release.yml -f version=1.0.2`, run `46431417584`)
+was green first and left no tag or release behind.
+
+| Destination | Result |
+|---|---|
+| Release notes | extracted from the `[1.0.2]` section of `CHANGELOG.md` before the build |
+| GitHub Release | `OrzMCPluginTemplate-1.0.2.jar` 35,998 B, `sha256:82ad8d16…` |
+| Hangar | version 1.0.2, `Release` channel, published to `OrzMC/PluginTemplate/versions/1.0.2` |
+| Modrinth | version ID `k5OzD03m` on project `khS9imv8` |
+| Overview pages | sync step re-read both pages afterwards (both `unchanged`, 891 chars) |
+
+No behaviour change: the overrides are compile/test-time only and the Hangar HTTP client lives on the build
+classpath, so nothing new ships inside the plugin JAR.
+
 ## Release v1.0.1 (2026-11-30)
 
 First release that carries user-facing notes and refreshes the project overview automatically. Tag `v1.0.1` on `1843e49`,
