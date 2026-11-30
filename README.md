@@ -19,7 +19,7 @@ Reusable Agent-friendly Paper plugin template.
 - Paper 26.3 MockBukkit integration tests for listener lifecycle and Paper YAML config storage; skipped tests fail CI and JUnit reports are retained
 - Weekly Dependabot updates for Gradle and GitHub Actions; Gradle dependency graph submission on main
 - CodeQL Java/Kotlin static analysis on PRs, main pushes and weekly schedule
-- v1.0.0 target: verified Paper 26.3 + Folia 26.3 support and tag-driven GitHub Releases, Hangar and Modrinth publishing; publishing tasks are integrated (stable tags only) and require repository variables/secrets; see [release plan](docs/v1.0.0-release-plan.md). Folia support is declared (`folia-supported: true`) after the same-JAR dual-platform gate; the first acceptance release is `v0.0.1`
+- Current baseline: **v1.0.1**. Paper 26.3 + Folia 26.3 support and stable tag-driven publishing to GitHub Releases, Hangar and Modrinth are implemented; the same release JAR is used across destinations. See [CHANGELOG.md](CHANGELOG.md), [release operations](docs/release.md), and the [release plan](docs/v1.0.0-release-plan.md).
 
 Paper API target is centralized in `gradle.properties` (26.3).
 
@@ -41,7 +41,7 @@ Output JAR: `plugin-paper/build/libs/OrzMCPluginTemplate-0.1.0-SNAPSHOT.jar`.
 
 The local-agent handoff and isolated Paper 26.3 runtime acceptance procedure are documented in [docs/real-server-acceptance.md](docs/real-server-acceptance.md). A local coding agent should execute that procedure after cloning the repository and record observed results there. Never use or modify the production OrzMC server for this test.
 
-The current record shows the Paper 26.3 baseline as passed (plugin enabled, `/template` response, clean module shutdown, process exit status 0). See the [final verdict](docs/real-server-acceptance.md#final-verdict).
+The current records cover Paper 26.3 and Folia 26.3 runtime acceptance, including same-JAR dual-platform verification. See the [Paper acceptance](docs/real-server-acceptance.md#final-verdict) and [Folia acceptance](docs/folia-acceptance.md).
 
 Release notes live in [CHANGELOG.md](CHANGELOG.md): the tag workflow extracts the version section and publishes it as the GitHub release notes, the Hangar version changelog and the Modrinth version changelog (missing notes fail the release), and re-syncs plus verifies the project overview pages from [docs/platform-listings.md](docs/platform-listings.md).
 
