@@ -39,6 +39,27 @@ The maintainer must create both marketplace projects, configure these values, ve
 6. The GitHub Release is created or updated with that JAR and its checksum.
 7. Verify the published version and downloaded artifact checksum on all three destinations.
 
+## Acceptance release v0.0.1 (2026-11-30)
+
+First real three-destination publication, executed end to end to validate the marketplace path:
+
+- Tag: `v0.0.1` (annotated) on `9155ef3`, which already declares `folia-supported: true` after the same-JAR dual-platform gate.
+- Workflow run: [46346047024](https://github.com/OrzMC/PluginTemplate/actions/runs/46346047024) — `Resolve release version`,
+  `Build and verify release JAR`, `Validate marketplace configuration`, `Publish Hangar and Modrinth`, `Publish GitHub Release`
+  all succeeded (no partial publication).
+- Artifact: `OrzMCPluginTemplate-0.0.1.jar`, 35,998 bytes,
+  SHA-256 `4f19045f16dd7c5de7271d12f4ee4b1271940b70d9c6f7f0a38fd0f164703a2e`.
+- GitHub Release `v0.0.1`: JAR + `.sha256`; the downloaded JAR hash matches the recorded checksum.
+- Hangar: version `0.0.1` on channel `Release`, platform `PAPER` 26.3, `reviewState: reviewed`, file
+  `OrzMCPluginTemplate-0.0.1.jar` with the same SHA-256 as the GitHub asset.
+- Modrinth: version `0.0.1` uploaded as version ID `KJwvrmID` to project `khS9imv8` (log:
+  `Successfully uploaded version 0.0.1 to khS9imv8`). The project is **not yet publicly resolvable** through the
+  unauthenticated API (`/v2/project/khS9imv8` returns 404), which matches a project that is still in review/unlisted;
+  the maintainer needs to submit it for public listing before outside users can find it.
+
+Hangar's project-level `Supports Folia` tag is intentional governance, not something the publication sets: enable it only
+once Folia support is announced, and remember that removing it later is a manual web action.
+
 ## Safety and recovery
 
 - Only pushed stable semantic-version tags (`vX.Y.Z`) publish; prerelease/snapshot tags are rejected.
