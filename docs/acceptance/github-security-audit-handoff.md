@@ -219,3 +219,156 @@ gh api repos/OrzMC/OrzMC/rulesets/<RULESET_ID>
 4. 核验时间、当前 GitHub 登录身份。
 
 **本轮只核验，不执行开关变更、不修改仓库权限、不调整 Rulesets、不创建密钥、不输出 token。** 将报告交回用户确认后，再决定是否实施配置变更。
+
+---
+
+## 5. 核验结果（本地智能体，2026-11-30）
+
+> 执行者：本地 `gh` CLI（OAuth 应用 token），身份 `wangzhizhou`，对两仓均为 `permissions.admin=true`。
+> 方法：全部为 REST API **只读**读取，未使用浏览器会话；**未修改任何设置、权限、Rulesets、密钥**。
+> 时间：2026-11-30 20:15–20:17（北京时间）；API `Date` 头 12:16 GMT。
+> Token scopes：`gist, read:org, read:packages, repo, user, workflow`（无 `security_events` / `admin:org`；但下列 endpoint 的 `X-Accepted-Oauth-Scopes` 均接受 `repo`，故不构成权限缺口）。
+
+### 5.1 `OrzMC/PluginTemplate`
+
+| 安全项 | 状态 | 证据来源 | 备注 |
+|---|---|---|---|
+| Secret Scanning | **Enabled** | API | `security_and_analysis.secret_scanning.status="enabled"`；`GET /secret-scanning/alerts` → `200 []`（0 条） |
+| Push Protection | **Enabled** | API | `secret_scanning_push_protection.status="enabled"` |
+| Dependabot Alerts | **Enabled** | HTTP 状态 | `GET /vulnerability-alerts` → **204 No Content**；`GET /dependabot/alerts` → 7 条 | 
+| Dependabot Security Updates | **Enabled** | API + HTTP | `GET /automated-security-fixes` → `200 {"enabled":true,"paused":false}`；`dependabot_security_updates.status="enabled"` |
+| Code Scanning default setup | **Disabled** | API | `GET /code-scanning/default-setup` → `200 {"state":"not-configured"}` |
+| 自定义 CodeQL workflow | **Present** | 文件 + 运行记录 | `.github/workflows/codeql.yml`（`push`/`pr`/`cron "30 3 * * 1"`/`dispatch`，`java-kotlin`，JDK 25）；最新分析 `2026-11-30T12:14:27Z`，`tool=CodeQL`，`results_count=0` |
+| Default branch Ruleset | **Active** | Rulesets API | ruleset `main` id `28388372` |
+
+规则明细（`GET /rules/branches/main`，全部来自 `28388372`）：`deletion`、`non_fast_forward`、`pull_request`、`required_status_checks`（`build`、`paper-smoke`、`folia-smoke`、`Analyze Java`；`strict_required_status_checks_policy=false`；`required_approving_review_count=0`）。
+`bypass_actors=[]`，`current_user_can_bypass=never`。
+交叉检查：`GET /branches/main/protection` → `404 "Branch not protected"` —— 与 §2.1 说明一致，属正常。
+
+### 5.2 `OrzMC/OrzMC`
+
+| 安全项 | 状态 | 证据来源 | 备注 |
+|---|---|---|---|
+| Secret Scanning | **Enabled** | API | `security_and_analysis.secret_scanning.status="enabled"`；`GET /secret-scanning/alerts` → `200 []` |
+| Push Protection | **Enabled** | API | `secret_scanning_push_protection.status="enabled"` |
+| Dependabot Alerts | **Enabled** | HTTP 状态 | `GET /vulnerability-alerts` → **204 No Content**；`GET /dependabot/alerts` → 0 条 |
+| Dependabot Security Updates | **Enabled** | API + HTTP | `GET /automated-security-fixes` → `200 {"enabled":true,"paused":false}` |
+| Code Scanning default setup | **Disabled** | API | `GET /code-scanning/default-setup` → `200 {"state":"not-configured", languages:["actions","python"]}` |
+| 自定义 CodeQL workflow | **Missing** | 文件 + API | `.github/workflows/` 仅 `ci.yml`（单 job `verify`，无 `security-events`/`upload-sarif`）；`GET /code-scanning/analyses`、`/code-scanning/alerts` → `404 {"message":"no analysis found"}` |
+| Default branch Ruleset | **Active** | Rulesets API | ruleset `ai-gate` id `26910337`，仅 `required_status_checks`（`verify`，`strict=false`） |
+
+`bypass_actors=[]`，`current_user_can_bypass=never`。
+OrzMC 的 code-scanning `404` 判定为「无分析」而非权限拒绝：`X-Accepted-Oauth-Scopes` 含 `repo` 而当前 token 持有 `repo`，且响应体为 GitHub 文档化语义 `no analysis found`。
+
+### 5.3 与 §2 已知配置的差异
+
+| 项 | §2 记录 | 本次实测 | 结论 |
+|---|---|---|---|
+| PluginTemplate ruleset `main` | active / `~DEFAULT_BRANCH` / deletion + non_fast_forward + pull_request + 4 状态检查 / 审批 0 / 无 bypass | 完全一致 | ✅ |
+| ↳ 新增字段 | 未记录 | `pull_request.parameters.require_extra_approval_for_unattributed_changes=true`；`allowed_merge_methods=[merge,squash,rebase]` | ⚠️ GitHub 新增参数，非人为变更，已补记 |
+| OrzMC ruleset `ai-gate` | active / `~DEFAULT_BRANCH` / 必需 `verify` / 无审批、无 bypass | 完全一致 | ✅ |
+| PluginTemplate Dependabot | `gradle` + `github-actions` 每周 | weekly，周一 02:00 / 02:30 `Asia/Shanghai`，`open-pull-requests-limit: 5`，含 junit / mockbukkit 分组 | ✅ |
+| §2.4 的 5 个 Unknown | 全部未知 | 全部确认（见 5.1 / 5.2） | ✅ 未知项已消除 |
+
+本次新增事实（§2 未记录）：
+
+- `secret_scanning_non_provider_patterns = disabled`、`secret_scanning_validity_checks = disabled`（两仓相同）。
+- `OrzMC/OrzMC` **没有** `.github/dependabot.yml`（`GET /contents/.github/dependabot.yml` → 404）：无版本更新 PR，仅告警 + 安全更新。
+- 私密漏洞报告：PluginTemplate `{"enabled":false}`，OrzMC `{"enabled":true}`。
+- PluginTemplate 有 7 条 Dependabot 告警，其中 5 条 open（2×high `guava` / `httpcore5`、high `httpcore5-h2`、medium `httpclient5` / `log4j-api`）。
+
+### 5.4 无法确认（Unknown，不得记为关闭）
+
+| 项目 | 现象 | 判断 |
+|---|---|---|
+| `security_and_analysis.advanced_security.status` | 两仓响应中该键**完全缺失** | **Unknown**。两仓均为 public，公开仓库 code scanning / secret scanning 免费，此字段通常不返回；不能推断为关闭 |
+| 组织级 Rulesets 清单 `GET /orgs/OrzMC/rulesets` | `404`，提示需 `admin:org`（当前 token 无此 scope） | **Unknown（清单层面）**。但 `GET /repos/{repo}/rulesets?includes_parents=true` 对两仓仅返回本仓 ruleset → **无组织级 ruleset 实际作用于这两个仓库** |
+| UI 逐项目视核对（`/settings/security_analysis`、`/rules`） | 未执行（无浏览器会话） | **未执行**。结论均来自 REST API；如需最后目视确认可由维护者补看 |
+
+---
+
+## 6. 处置方案（待批准后执行，本轮未改动任何设置）
+
+> 分层：**P0** 直接影响仓库可被破坏/绕过的风险；**P1** 覆盖缺口；**P2** 加固与一致性。
+> 所有命令均为 `gh api` 写操作，**执行前请逐条确认**。回滚命令一并给出。
+
+### 6.1 P0 — Ruleset 缺口（两个仓库）
+
+现状差异：PluginTemplate 的 `main` 规则集强制 PR + 4 个状态检查；OrzMC 的 `ai-gate` **只**强制 `verify` 状态检查，
+**没有 `pull_request` 规则、没有 `deletion` / `non_fast_forward` 保护**，即对默认分支：
+
+- 允许直接 `git push` 到 `main`（状态检查可被同一提交的推送绕过意图，且无审批）；
+- 允许删除 `main`、允许 force-push（历史可被重写）。
+
+建议（对齐 PluginTemplate 的模型）：
+
+| # | 变更 | 仓库 | 理由 |
+|---|---|---|---|
+| R1 | 给 `ai-gate` 增加 `deletion` + `non_fast_forward` | OrzMC | 防误删/防历史重写，零流程成本 |
+| R2 | 给 `ai-gate` 增加 `pull_request`（`required_approving_review_count=0`，与 PluginTemplate 一致） | OrzMC | 强制走 PR，保留状态检查与可审计性；0 审批对单人维护不增加摩擦 |
+| R3 | PluginTemplate `main`：`required_approving_review_count` 0 → 1 | PluginTemplate | 需维护者决定：若由 AI 代理提 PR，1 审批会阻塞自动合并 |
+| R4 | `strict_required_status_checks_policy` false → true | 两仓 | **不建议**默认开启：会强制每次 rebase，与「攒改动一次推」的迭代纪律冲突 |
+
+执行方式（`PUT /repos/{owner}/{repo}/rulesets/{id}` 为整体替换，必须带全量 `rules`）：
+
+```bash
+# R1+R2：先导出当前定义，改 rules 后整体回写，避免丢失现有 required_status_checks
+gh api repos/OrzMC/OrzMC/rulesets/26910337 > /tmp/ai-gate.before.json
+# 在 rules 数组追加 deletion / non_fast_forward / pull_request 三块后：
+gh api -X PUT repos/OrzMC/OrzMC/rulesets/26910337 --input /tmp/ai-gate.after.json
+# 回滚：
+gh api -X PUT repos/OrzMC/OrzMC/rulesets/26910337 --input /tmp/ai-gate.before.json
+```
+
+### 6.2 P1 — 代码扫描覆盖缺口
+
+| # | 变更 | 仓库 | 说明 |
+|---|---|---|---|
+| C1 | 启用 Code Scanning default setup（`actions` + `python`） | OrzMC | 当前**完全无代码扫描**。注意 `PUT /code-scanning/default-setup` 会改变扫描来源，`ci.yml` 未上载 SARIF，故无冲突 |
+| C2 | PluginTemplate 是否对 `actions` / `python` 启用 default setup | PluginTemplate | 自定义 workflow 只覆盖 `java-kotlin`；同一语言不可 workflow 与 default setup 并存，但**不同语言可共存** |
+
+```bash
+# C1
+gh api -X PATCH repos/OrzMC/OrzMC/code-scanning/default-setup \
+  -f state=configured -f query_suite=default \
+  -F 'languages[]=actions' -F 'languages[]=python'
+# 回滚
+gh api -X PATCH repos/OrzMC/OrzMC/code-scanning/default-setup -f state=not-configured
+```
+
+### 6.3 P1 — 依赖告警处置
+
+- PluginTemplate 5 条 open 告警：`guava`(high)、`httpcore5`(high)、`httpcore5-h2`(high)、`httpclient5`(medium)、`log4j-api`(medium)。
+  安全更新已开启，但由于分组 + 每周节奏，需确认对应 Dependabot PR 是否已开；高优先级建议手工升级一次。
+- `OrzMC/OrzMC` 无 `dependabot.yml`：只有告警与安全更新，**没有常规版本更新**。建议补 `github-actions`（`directory: /`）以对齐 PluginTemplate。
+
+### 6.4 P2 — 加固项（低风险、可选）
+
+| # | 变更 | 仓库 |
+|---|---|---|
+| H1 | `secret_scanning_validity_checks` disabled → enabled | 两仓（公开仓免费） |
+| H2 | `secret_scanning_non_provider_patterns` disabled → enabled | 两仓 |
+| H3 | 私密漏洞报告 disabled → enabled | PluginTemplate（OrzMC 已开启） |
+| H4 | 补记 ruleset 新参数到 §2.1 | 本文档（无需 GitHub 变更） |
+
+```bash
+# H1–H3 均走 PATCH /repos/{owner}/{repo}，一次可合并为一次调用
+gh api -X PATCH repos/OrzMC/PluginTemplate \
+  -F 'security_and_analysis[secret_scanning_validity_checks][status]=enabled' \
+  -F 'security_and_analysis[secret_scanning_non_provider_patterns][status]=enabled'
+gh api -X PUT repos/OrzMC/PluginTemplate/private-vulnerability-reporting
+```
+
+### 6.5 建议执行顺序
+
+1. **R1 + R2**（OrzMC ruleset 补 deletion / non_fast_forward / pull_request）——风险最低、收益最高，先做。
+2. **C1**（OrzMC 启用 default setup）——首次扫描可能产生大量告警，需预备分诊时间。
+3. **6.3**（清 5 条 open 告警 + 补 OrzMC 的 dependabot.yml）。
+4. **R3**（审批人数）需先明确 AI 代理 PR 的合并路径，否则会阻塞自动化。
+5. **H1–H4** 随时可做。
+
+### 6.6 执行前需要维护者确认的三点
+
+1. R3（PluginTemplate 审批人数 0→1）是否接受对自动合并的影响？
+2. R2 对 OrzMC 单人维护是否接受「必须走 PR」？（若否，仅做 R1）
+3. C1 启用后是否接受首轮 CodeQL 告警噪音与分诊成本？
