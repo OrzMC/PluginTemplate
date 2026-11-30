@@ -1,6 +1,6 @@
 # Roadmap
 
-The release scope and hard stop are defined in [PluginTemplate v1.0.0 Release Plan](v1.0.0-release-plan.md). The target is Paper 26.3 + Folia 26.3, with tag-driven GitHub Releases, Hangar, and Modrinth publishing. Do not expand scope beyond that plan without an explicit decision.
+**Current released baseline: v1.0.1** (2026-11-30). The original v1.0.0 scope and hard stop are defined in [PluginTemplate v1.0.0 Release Plan](v1.0.0-release-plan.md); that release gate is complete. Paper 26.3 + Folia 26.3 support and tag-driven GitHub Releases, Hangar, and Modrinth publishing are implemented. Post-v1.0.1 work is maintenance-only unless a concrete defect or explicit scope decision justifies more.
 
 ## P1 — Minimal baseline
 
@@ -13,7 +13,7 @@ The release scope and hard stop are defined in [PluginTemplate v1.0.0 Release Pl
 
 ## P2 — Runtime
 
-P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is implemented; Folia support remains a release requirement and must be completed before declaring compatibility.
+P2.0 design: [runtime design](p2-runtime-design.md). Paper/Folia scheduler support and the same-JAR dual-platform acceptance are complete; see [Folia compatibility audit](folia-compatibility-audit.md) and [Folia acceptance](folia-acceptance.md).
 
 - [x] P2.1 Module-owned ResourceScope, reverse cleanup, startup rollback and shutdown isolation
 - [x] P2.2 Typed config, validation and schema migration
@@ -41,7 +41,7 @@ P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is
 - [x] Configure Modrinth Minotaur 2.10.0 for Paper + Folia 26.3 loaders (PR #62)
 - [x] Tag-driven workflow publishes the same `plugin-paper:jar` to Hangar, Modrinth and GitHub Releases; only stable `vX.Y.Z` tags publish
 - [x] Validate required project variables/tokens fail closed; executable subprocess tests verify missing/blank settings reject and complete settings pass without echoing values (PR #64; CI #46268852947; CodeQL #46268852948)
-- [ ] Configure real marketplace project IDs/secrets and verify a live upload with matching version and JAR SHA-256
+- [x] Configure real marketplace project IDs/secrets and verify live Hangar + Modrinth uploads with matching version and JAR SHA-256 (v1.0.0; v1.0.1 published through the same release workflow; Modrinth public visibility remains subject to review)
 
 ## P5 — Safe evolution
 
@@ -56,7 +56,7 @@ P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is
 
 P5 is closed. Do not add further Registry/planner capabilities unless an acceptance test exposes a concrete defect.
 
-## v1.0.0 release gate
+## v1.0.0 release gate (completed)
 
 - [x] Paper 26.3 + Folia 26.3 compatibility verified on isolated servers (same JAR, SHA-256 `db452ceb…`; see [folia-acceptance.md](folia-acceptance.md))
 - [x] Fresh project initialization and independent-agent handoff verified (see [M3 acceptance](acceptance/m3-v1-quality.md))
@@ -65,6 +65,6 @@ P5 is closed. Do not add further Registry/planner capabilities unless an accepta
 - [x] Parent `OrzMC/OrzMC` `tools/PluginTemplate` submodule pointer synchronized to the accepted `v1.0.0` commit
 - [x] Final docs and HANDOFF reconciled; publish `v1.0.0` (run 46386858433; GitHub Release / Hangar / Modrinth share `8160d4f8…`; see [M3 acceptance](acceptance/m3-v1-quality.md#6-v100-发版已完成))
 
-## Maintenance mode after v1.0.0
+## Maintenance mode after v1.0.1
 
 Only bug fixes, dependency/security updates, and compatibility updates within Paper/Folia are in scope. New platforms, automatic upgrade merging, production deployment automation, multi-template catalogs, and SDK/Build Logic extraction are out of scope.
