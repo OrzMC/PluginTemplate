@@ -194,21 +194,35 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         content = parse_listing(args.doc)
-        results = [
-            sync_hangar(args.hangar_slug, content, hangar_token, apply=args.apply),
-            sync_modrinth(args.modrinth_id, content, modrinth_token, apply=args.apply),
-        ]
     except (OSError, RuntimeError, ValueError) as error:
         print(f"platform page sync: error: {error}", file=sys.stderr)
         return 2
 
+    # Attempt every platform so a missing scope on one never hides the result of the other.
+    results: list[dict] = []
+    errors: list[str] = []
+    for operation in (
+        lambda: sync_hangar(args.hangar_slug, content, hangar_token, apply=args.apply),
+        lambda: sync_modrinth(args.modrinth_id, content, modrinth_token, apply=args.apply),
+    ):
+        try:
+            results.append(operation())
+        except (OSError, RuntimeError) as error:
+            errors.append(str(error))
+
     if args.format == "json":
-        print(json.dumps({"mode": "apply" if args.apply else "dry-run", "results": results}, ensure_ascii=False, indent=2))
+        print(json.dumps(
+            {"mode": "apply" if args.apply else "dry-run", "results": results, "errors": errors},
+            ensure_ascii=False,
+            indent=2,
+        ))
     else:
         print(f"mode: {'apply' if args.apply else 'dry-run'}")
         for item in results:
             print(f"{item['platform']:9} {item['project']}: {item['action']} — {item['detail']}")
-    return 0
+        for error in errors:
+            print(f"error: {error}", file=sys.stderr)
+    return 2 if errors else 0
 
 
 if __name__ == "__main__":
