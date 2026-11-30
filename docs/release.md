@@ -38,6 +38,10 @@ The maintainer must create both marketplace projects, configure these values, ve
 5. The Hangar and Modrinth Gradle tasks upload the same `plugin-paper:jar` output used by the GitHub Release.
 6. The GitHub Release is created or updated with that JAR and its checksum.
 7. Verify the published version and downloaded artifact checksum on all three destinations.
+8. The same tag run re-syncs the Hangar main page and the Modrinth description/body from
+   [`platform-listings.md`](platform-listings.md) (`continue-on-error`, so a marketplace hiccup never fails a release).
+   Run it on demand with `gh workflow run marketplace-pages.yml -f apply=true`; the tokens need `edit_page` (Hangar)
+   and `WRITE_PROJECT` (Modrinth) on top of the publish scopes.
 
 ## Acceptance release v0.0.1 (2026-11-30)
 

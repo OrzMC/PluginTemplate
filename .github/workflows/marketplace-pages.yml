@@ -1,0 +1,42 @@
+name: Marketplace pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Write the pages (default: dry-run, shows what would change)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-pages
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Show the current drift (dry-run)
+        if: ${{ !inputs.apply }}
+        run: python3 scripts/sync_platform_pages.py
+
+      - name: Sync pages from docs/platform-listings.md
+        if: ${{ inputs.apply }}
+        env:
+          HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: python3 scripts/sync_platform_pages.py --apply
+
+      - name: Verify with the read-only audit
+        if: ${{ always() }}
+        run: python3 scripts/platform_audit.py || true

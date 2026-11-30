@@ -51,4 +51,18 @@ Template upgrades for generated projects are PR-only and never merge automatical
 |---|---|---|
 | 2026-11-30 | `python3 scripts/platform_audit.py` | 首次执行：Hangar 名称/分类/许可/简介/链接与本文不一致（项目创建时的占位文案），见审计输出；Modrinth 项目仍在审核，公开 API 不可读 |
 
-> 平台侧字段改动由维护者在网页完成；本文件只记录"应该是什么"，`scripts/platform_audit.py` 负责证明"现在是什么"。
+## 同步机制（发版时自动 + 手动工作流）
+
+`scripts/sync_platform_pages.py` 以**本文件**为准同步两个"长文本"字段：
+
+| 平台 | 字段 | API | 需要的凭据 scope |
+|---|---|---|---|
+| Hangar | 项目主页（Main Page） | `PATCH /api/v1/pages/editmain/{slug}` | `HANGAR_API_TOKEN` 需 **`edit_page`** |
+| Modrinth | `description`（一句话简介）+ `body`（长描述） | `PATCH /v2/project/{id}` | `MODRINTH_TOKEN` 需 **`WRITE_PROJECT`** |
+
+- 触发方式一：`release.yml` 在 tag 发布成功后执行 `--apply`，并设 `continue-on-error: true`（平台抖动不会让发版失败）。
+- 触发方式二：手工工作流 **Marketplace pages**（`gh workflow run marketplace-pages.yml`，默认 dry-run；`-f apply=true` 才写入）。
+- 本地等价命令：`python3 scripts/sync_platform_pages.py`（dry-run）/ `--apply`（写入）。
+- 幂等：内容一致时不做任何写操作；Modrinth 项目在审核中（匿名读 404）时，`--apply` 仍会尝试写入，dry-run 只报 `unavailable`。
+
+> 其余字段（名称/分类/关键词/许可/链接/slug 等）只能网页改，由维护者维护；`scripts/platform_audit.py` 负责证明"现在是什么"。
