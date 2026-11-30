@@ -10,3 +10,4 @@ permissions:
   orzmc.template.admin.reload:
     description: Reload the template configuration.
     default: op
+folia-supported: true

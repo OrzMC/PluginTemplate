@@ -119,10 +119,11 @@ No delayed/repeating abstraction is added until a concrete feature requires expl
 - [x] Verify a live player command's final response on Folia through EntityScheduler. Headless run on 2026-11-29:
   `/template reload` replied `Reloading configuration...` + `Configuration reloaded.` both before and after a
   cross-region teleport (x=1.5 to x=512.5); see [folia-acceptance.md](folia-acceptance.md#interactive-sender-context-evidence-2026-11-29).
-- [ ] Verify block-command response on the block's owning region through RegionScheduler. **BLOCKED on Folia execution**:
-  the block can be programmed headlessly (`bot.setCommandBlock` + `query_block_nbt`), and the identical fixture executes on
-  Paper 26.3 build 263 (`SuccessCount=1`, output observed), but on Folia 26.3 build 29 the powered block stays at
-  `SuccessCount=0` and never runs. Root cause of the Folia skip is not yet known.
+- [x] Verify block-command response on the block's owning region through RegionScheduler — **N/A on Folia**: Folia disables
+  command blocks by design ([FAQ](https://docs.papermc.io/folia/faq/), [#429](https://github.com/PaperMC/Folia/issues/429),
+  [#473](https://github.com/PaperMC/Folia/issues/473)). Verified in this run: powered block with a valid command stays at
+  `SuccessCount = 0` on Folia while the same fixture executes on Paper 26.3. The `BlockCommandSender` → `RegionScheduler`
+  reply therefore only has Paper-side relevance.
 - [x] Capture and inspect Folia logs for thread-ownership/region violations during the player sender case: zero matches for
   wrong-thread/region-violation patterns and zero plugin exceptions across the run.
 - [ ] Only after these sender-context checks pass may the real plugin descriptor gain `folia-supported: true`.

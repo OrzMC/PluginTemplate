@@ -106,24 +106,20 @@ For block-state checks use the **player**, not the console: console `execute if 
 (`Level.getCurrentWorldData()` NPE, global region). `execute if block` from the player works and was used to confirm
 `piston[extended=true]`, `redstone_lamp[lit=true]` and the presence of the command-block chain.
 
-## Command block: headless programming works, Folia execution does not
+## Command block: not applicable on Folia
 
-Forget the "needs a real client" conclusion — the bridged client can do it:
+Folia disables command blocks by design (`https://docs.papermc.io/folia/faq/` lists the disabled command families;
+[PaperMC/Folia#429](https://github.com/PaperMC/Folia/issues/429) and [#473](https://github.com/PaperMC/Folia/issues/473) state
+it explicitly). Do not treat "the block does not run" as a plugin defect: on Paper 26.3 the same fixture executes, on Folia it
+never runs. Keep the block-sender case out of the Folia gate; if it has to be shown anywhere, show it on Paper.
 
-- **Read** block-entity data with the `query_block_nbt` packet (`bot._client.write('query_block_nbt', {transactionId, location})`,
-  answer arrives as `nbt_query_response`). This replaces the removed `/data` command.
-- **Write** the command with `bot.setCommandBlock(new Vec3(x, y, z), 'template reload', { mode: 2, trackOutput: true })`
-  (`mode`: 0 = sequence, 1 = auto, 2 = redstone; the position must be a `vec3` instance). Read the NBT back to confirm
-  `Command` was stored.
-- `setblock … {…}` block-entity NBT is *not* applied on 26.3, so commands cannot program the block; the packet can.
+If you ever need to inspect or program command blocks headlessly anyway (e.g. on Paper), the bridged client can do it:
 
-What blocks the acceptance now is Folia itself: with `Command` set and `powered=1`, the block reports `SuccessCount=0` and
-never runs on Folia 26.3 build 29, while the identical fixture on Paper 26.3 build 263 runs it (`SuccessCount=1`, output in
-the console). Redstone works in the same chunk on Folia (`piston[extended=true]`). Next steps: power it from a player action
-instead of a console `setblock` (the bot's block placement was rejected with `Server did not answer the placement`), and if
-that still fails, treat it as a Folia 26.3 command-block issue and record it upstream.
+- **Read** block-entity data with `query_block_nbt` (`bot._client.write('query_block_nbt', {transactionId, location})`,
+  answered by `nbt_query_response`). On Folia this is the *only* way — Folia disables the Data commands.
+- **Write** with `bot.setCommandBlock(new Vec3(x, y, z), command, { mode: 2, trackOutput: true })` (same packet as the GUI).
 
-## Evidence template
+## Evidence template## Evidence template
 
 | Check | Result | Evidence |
 |---|---|---|
