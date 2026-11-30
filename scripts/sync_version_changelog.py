@@ -128,6 +128,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--hangar-slug", default="PluginTemplate")
     parser.add_argument("--modrinth-token", default=None, help="defaults to $MODRINTH_TOKEN")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument(
+        "--tolerate-unavailable",
+        action="store_true",
+        help="treat a 404 (project still under review) as pending instead of an error; scheduled runs use this",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -147,10 +152,15 @@ def main(argv: list[str] | None = None) -> int:
                 args.modrinth_token or os.environ.get("MODRINTH_TOKEN"),
                 apply=args.apply,
                 version_id=args.modrinth_version_id or None,
+                request_json=http_request_json,
             )
         )
     except RuntimeError as error:
-        errors.append(str(error))
+        message = str(error)
+        if args.tolerate_unavailable and "HTTP 404" in message:
+            results.append({"platform": "modrinth", "version": args.version, "action": "pending", "detail": message})
+        else:
+            errors.append(message)
     results.append(report_hangar(args.hangar_slug, args.version))
 
     print(f"mode: {'apply' if args.apply else 'dry-run'}")
