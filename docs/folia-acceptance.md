@@ -111,32 +111,43 @@ thread and re-enters the *player's* EntityScheduler after the player has been mo
 Whole-log scan for `called from wrong thread`, `thread-ownership`, region violations, `IllegalStateException`,
 `not owned by current thread`, and any exception mentioning `cn.orzmc`: **0 matches**. Server shut down cleanly.
 
-### Command-block reply — tooling solved, Folia execution blocked
+### Command-block reply — NOT APPLICABLE (Folia disables command blocks by design)
 
-The "no GUI client needed" path was found and is reproducible:
+Folia's own documentation and maintainers state that command blocks are intentionally unavailable:
 
-- Reading block-entity data works through the client `query_block_nbt` packet (mineflayer emits `nbt_query_response`), so
-  the removal of `/data` does not block inspection.
-- Writing the command works through `bot.setCommandBlock(pos, command, { mode: 2 })`, the same packet the vanilla GUI sends.
-  Verified by reading back `Command = "say …"` from the block.
-- `setblock … {…}` block-entity NBT is **not** applied on 26.3 (a chest placed with `Items:[…]` reads empty; the command block
-  keeps `Command: ""`), so commands cannot be used to program the block.
+- [Folia FAQ — "What commands does Folia disable?"](https://docs.papermc.io/folia/faq/) lists the disabled command families
+  (Data, Function, Clone, Item, Loot, Team, Tag, Trigger, …), which is why the console has no `/data` **on Folia**
+  (Paper 26.3 still has it).
+- [PaperMC/Folia#429](https://github.com/PaperMC/Folia/issues/429): "Command blocks are not supported and are fundamentally
+  disabled in Folia." [#473](https://github.com/PaperMC/Folia/issues/473) gives the reason — running them in region threads is
+  unsafe — and calls it intentional. [#387](https://github.com/PaperMC/Folia/issues/387) and
+  [#485](https://github.com/PaperMC/Folia/issues/485) (feature requests) were closed as not planned.
 
-Same fixture on both platforms, powered by a redstone block in the same chunk (redstone verified via `piston[extended=true]`):
+That matches this run exactly: with `Command = "say …"` written and `powered = 1`, the block stays at `SuccessCount = 0` on
+Folia 26.3 build 29, while the identical fixture executes on Paper 26.3 build 263 (`SuccessCount = 1`, `say` output observed).
+So this is platform behaviour, not a plugin defect, and the plugin's `BlockCommandSender` reply path is **not testable on
+Folia**; it remains Paper-only (the `RegionScheduler` fallback is exercised on Paper's single main thread).
 
-| Platform | `Command` set | `powered` | `SuccessCount` | Observed output |
+Useful tooling discovered while establishing this (reusable for other block-entity investigations):
+
+- Read block-entity data through the client `query_block_nbt` packet (mineflayer `nbt_query_response`).
+- Write a command block's command through `bot.setCommandBlock(new Vec3(x, y, z), command, { mode: 2 })`, the same packet the
+  vanilla GUI sends; read the NBT back to confirm.
+- On Folia, `setblock … {Command:"…"}` did not store the command (read back as `""`); the client packet did.
+
+### Final metadata gate — PASS
+
+The release descriptor now declares `folia-supported: true`, and the gate was executed against the exact release JAR
+(local run, 2026-11-30; CI repeats it on every PR):
+
+| Run | Server | JAR SHA-256 | `folia_test_metadata_injected` | Checks |
 |---|---|---|---|---|
-| Paper 26.3 build 263 | yes | 1 | **1** | `[Not Secure] [@] PAPER_CB_OK` in the console |
-| Folia 26.3 build 29 | yes | 1 | **0** | nothing |
+| Paper | 26.3 build 263 | `db452ceb44c4f7e8f58766ae58aa33547a72a38d7b191d464c5f536d8a8938e6` | false | plugin enabled, `/template`, reload, clean shutdown, exit 0 |
+| Folia | 26.3 build 30 | `db452ceb44c4f7e8f58766ae58aa33547a72a38d7b191d464c5f536d8a8938e6` | **false** | same, plus the scheduler harness (`FOLIA_ACCEPTANCE_PASS`) |
 
-So the remaining gap is **not** client tooling: on Folia 26.3 build 29 a powered command block with a valid command does not
-execute, while the identical fixture executes on Paper 26.3 from the same script. Powering it from a player instead of the
-console was attempted (bot places a redstone block) but the server rejected the placement (`Server did not answer the
-placement`), so that variant is still unproven.
-
-Recorded as BLOCKED for the plugin's block-sender reply: the block never runs on Folia, therefore the plugin's
-`BlockCommandSender` → `RegionScheduler` reply path cannot be observed. Next step is to find out why Folia skips the powered
-block (region/redstone context, or a Folia 26.3 issue) and re-run this table.
+The two runs used **the same artifact** (identical SHA-256, no test-time descriptor rewrite), which is the condition the
+handoff required before claiming Folia support. `scripts/smoke-paper.py` now only creates a modified test copy when the real
+descriptor lacks the flag.
 
 ### Client-version note for future runs
 

@@ -152,6 +152,16 @@ def tail(path: Path, count: int = 100) -> str:
     return "\n".join(lines[-count:])
 
 
+def jar_declares_folia_support(source_jar: Path) -> bool:
+    """True when the real descriptor already declares Folia support."""
+    with zipfile.ZipFile(source_jar, "r") as source:
+        try:
+            descriptor = source.read("plugin.yml").decode("utf-8")
+        except KeyError as exc:
+            raise RuntimeError("Plugin JAR does not contain plugin.yml") from exc
+    return "folia-supported:" in descriptor
+
+
 def prepare_folia_test_jar(source_jar: Path, destination: Path) -> bool:
     """Add Folia's required descriptor flag to a disposable test copy only."""
     changed = False
@@ -189,7 +199,10 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
         raise FileNotFoundError(f"Plugin artifact not found: {plugin_jar}")
 
     folia_test_metadata_injected = False
-    if PROJECT == "folia":
+    if PROJECT == "folia" and not jar_declares_folia_support(plugin_jar):
+        # Only rewrite the descriptor for pre-release testing. Once the real artifact
+        # declares Folia support, test the exact release JAR so both runs can compare
+        # the same SHA-256.
         test_copy = work_dir / "folia-test-plugin.jar"
         folia_test_metadata_injected = prepare_folia_test_jar(plugin_jar, test_copy)
         plugin_jar = test_copy

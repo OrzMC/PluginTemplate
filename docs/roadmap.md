@@ -20,9 +20,9 @@ P2.0 design: [runtime design](p2-runtime-design.md). Paper scheduler baseline is
 - [x] P2.3 Listener ownership, permissions and reload command
 - [x] P2.4 Paper scheduler abstraction, task lifecycle and ResourceScope cancellation
 - [x] P2.5 Paper/Folia region-aware scheduler adapter: global, region, entity and async one-shot operations; module-owned cancellation; async config reload and context-safe sender reply (PR #56 merged as `f7a7856`; CI #46263737110 and CodeQL #46263737149 passed)
-- [ ] P2.6 Folia thread-safety audit and regression validation (source scan + MockBukkit tests + live Global/Region/Entity/Async/retirement/cross-region harness passed; **player sender-context verified 2026-11-29**; block sender-context blocked by the 26.3 command surface; see [audit](folia-compatibility-audit.md))
-- [ ] P2.7 Folia 26.3 full runtime acceptance (live CI harness verifies global/region/entity/async scheduling, entity retirement and cross-region EntityScheduler continuity; **interactive player reply after a cross-region move verified 2026-11-29**; command-block region reply blocked pending a real 26.3 client; see [procedure](folia-acceptance.md))
-- [ ] Add `folia-supported: true` only after P2.5–P2.7 pass
+- [x] P2.6 Folia thread-safety audit and regression validation (source scan, MockBukkit tests, live Global/Region/Entity/Async/retirement/cross-region harness, and the interactive player sender-context run all passed; command blocks are disabled by Folia itself, so that case is N/A; see [audit](folia-compatibility-audit.md))
+- [x] P2.7 Folia 26.3 full runtime acceptance (live harness + interactive player reply after a cross-region move; **final gate: the same release JAR ran on Paper 26.3 build 263 and Folia 26.3 build 30 with identical SHA-256 and `folia_test_metadata_injected: false`**; see [procedure](folia-acceptance.md))
+- [x] `folia-supported: true` declared in the real plugin descriptor (PR #70) after P2.5–P2.7 passed and the same-JAR dual-platform gate was green
 
 ## P3 — Quality and security
 
