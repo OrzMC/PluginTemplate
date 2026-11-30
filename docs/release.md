@@ -67,6 +67,19 @@ A version is not shippable until users can read **what changed** and **what the 
    Run it on demand with `gh workflow run marketplace-pages.yml -f apply=true`; the tokens need `edit_page` (Hangar)
    and `WRITE_PROJECT` (Modrinth) on top of the publish scopes.
 
+## Release v1.0.1 (2026-11-30)
+
+First release that carries user-facing notes and refreshes the project overview automatically. Tag `v1.0.1` on `1843e49`,
+run `46393573037` green:
+
+| Destination | Result |
+|---|---|
+| Release notes | extracted from `CHANGELOG.md` (870 chars) before the build |
+| GitHub Release | `OrzMCPluginTemplate-1.0.1.jar` 35,998 B, `sha256:832ba077…` |
+| Hangar | version 1.0.1, `Release` channel, changelog **869 chars**, file SHA-256 identical to GitHub |
+| Modrinth | version `rsqJ1Pca` uploaded with the same changelog |
+| Overview pages | Hangar main page and Modrinth description/body synced and re-read afterwards (both `unchanged`, 891 chars) |
+
 ## Acceptance release v0.0.1 (2026-11-30)
 
 First real three-destination publication, executed end to end to validate the marketplace path:
