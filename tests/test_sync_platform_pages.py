@@ -1,0 +1,166 @@
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from sync_platform_pages import ListingContent, main, parse_listing, sync_hangar, sync_modrinth
+
+
+LONG_PAGE = (
+    "Reusable, Agent-friendly Paper/Folia plugin template.\n\n"
+    "- Java 25, Gradle Kotlin DSL\n"
+    "- Region-safe scheduler layer\n"
+)
+
+DOC = f"""# Platform listings
+
+| 项 | 值 |
+|---|---|
+| 一句话简介 | A reusable Paper and Folia plugin template. |
+
+## 长描述（项目主页）
+
+```markdown
+{LONG_PAGE}```
+
+## 核对记录
+"""
+
+
+def write_doc(temp: str, text: str = DOC) -> Path:
+    path = Path(temp) / "listings.md"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+class ParseListingTests(unittest.TestCase):
+    def test_parses_summary_and_page(self):
+        with tempfile.TemporaryDirectory() as temp:
+            content = parse_listing(write_doc(temp))
+        self.assertEqual(content.summary, "A reusable Paper and Folia plugin template.")
+        self.assertEqual(content.page, LONG_PAGE)
+
+    def test_missing_summary_row(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(ValueError):
+                parse_listing(write_doc(temp, DOC.replace("| 一句话简介 | A reusable Paper and Folia plugin template. |", "")))
+
+    def test_missing_page_section(self):
+        with tempfile.TemporaryDirectory() as temp:
+            doc = DOC.replace("## 长描述（项目主页）", "## 别的东西")
+            with self.assertRaises(ValueError):
+                parse_listing(write_doc(temp, doc))
+
+    def test_rejects_suspiciously_short_page(self):
+        with tempfile.TemporaryDirectory() as temp:
+            doc = DOC.replace(LONG_PAGE, "too short\n")
+            with self.assertRaises(ValueError):
+                parse_listing(write_doc(temp, doc))
+
+
+CONTENT = ListingContent(summary="A reusable Paper and Folia plugin template.", page=LONG_PAGE)
+
+
+class HangarSyncTests(unittest.TestCase):
+    def test_unchanged_when_page_matches(self):
+        result = sync_hangar(
+            "PluginTemplate", CONTENT, "token", apply=True,
+            get_text=lambda url, token=None: LONG_PAGE, request_json=lambda *a: (200, None),
+        )
+        self.assertEqual(result["action"], "unchanged")
+
+    def test_dry_run_reports_would_update(self):
+        calls = []
+        result = sync_hangar(
+            "PluginTemplate", CONTENT, None, apply=False,
+            get_text=lambda url, token=None: "# PluginTemplate\nWelcome\n",
+            request_json=lambda *a: calls.append(a) or (200, None),
+        )
+        self.assertEqual(result["action"], "would-update")
+        self.assertEqual(calls, [])
+
+    def test_apply_patches_the_page(self):
+        seen = {}
+
+        def request_json(method, url, token, payload):
+            seen.update({"method": method, "url": url, "token": token, "payload": payload})
+            return 200, None
+
+        result = sync_hangar(
+            "PluginTemplate", CONTENT, "secret", apply=True,
+            get_text=lambda url, token=None: "old", request_json=request_json,
+        )
+        self.assertEqual(result["action"], "updated")
+        self.assertEqual(seen["method"], "PATCH")
+        self.assertTrue(seen["url"].endswith("/pages/editmain/PluginTemplate"))
+        self.assertEqual(seen["token"], "HangarAuth secret")
+        self.assertEqual(seen["payload"]["content"], LONG_PAGE)
+
+    def test_apply_without_token_is_an_error(self):
+        with self.assertRaises(RuntimeError):
+            sync_hangar(
+                "PluginTemplate", CONTENT, None, apply=True,
+                get_text=lambda url, token=None: "old", request_json=lambda *a: (200, None),
+            )
+
+    def test_apply_surfaces_permission_failure(self):
+        with self.assertRaises(RuntimeError) as ctx:
+            sync_hangar(
+                "PluginTemplate", CONTENT, "secret", apply=True,
+                get_text=lambda url, token=None: "old", request_json=lambda *a: (403, None),
+            )
+        self.assertIn("edit_page", str(ctx.exception))
+
+
+class ModrinthSyncTests(unittest.TestCase):
+    def test_unreadable_project_is_unavailable_in_dry_run(self):
+        result = sync_modrinth(
+            "khS9imv8", CONTENT, None, apply=False, request_json=lambda *a: (404, None)
+        )
+        self.assertEqual(result["action"], "unavailable")
+
+    def test_apply_patches_even_when_anonymous_read_fails(self):
+        seen = {}
+
+        def request_json(method, url, token, payload):
+            if method == "GET":
+                return 404, None
+            seen.update({"method": method, "url": url, "payload": payload})
+            return 200, None
+
+        result = sync_modrinth("khS9imv8", CONTENT, "mrt", apply=True, request_json=request_json)
+        self.assertEqual(result["action"], "updated")
+        self.assertEqual(seen["payload"]["description"], CONTENT.summary)
+        self.assertEqual(seen["payload"]["body"], CONTENT.page)
+
+    def test_unchanged_when_both_fields_match(self):
+        current = {"description": CONTENT.summary, "body": LONG_PAGE}
+        result = sync_modrinth(
+            "khS9imv8", CONTENT, "mrt", apply=True, request_json=lambda *a: (200, current)
+        )
+        self.assertEqual(result["action"], "unchanged")
+
+    def test_apply_without_token_is_an_error(self):
+        with self.assertRaises(RuntimeError):
+            sync_modrinth("khS9imv8", CONTENT, None, apply=True, request_json=lambda *a: (404, None))
+
+
+class CliTests(unittest.TestCase):
+    def test_dry_run_json(self):
+        with tempfile.TemporaryDirectory() as temp:
+            doc = write_doc(temp)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(["--doc", str(doc), "--format", "json"])
+        self.assertEqual(code, 0)
+        payload = json.loads(out.getvalue())
+        self.assertEqual(payload["mode"], "dry-run")
+        self.assertEqual({item["platform"] for item in payload["results"]}, {"hangar", "modrinth"})
+
+
+if __name__ == "__main__":
+    unittest.main()
