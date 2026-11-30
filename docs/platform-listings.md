@@ -54,7 +54,8 @@ Template upgrades for generated projects are PR-only and never merge automatical
 | 2026-11-30 | 维护者手工修正 Hangar 网页字段后复跑审计 | 名称、分类 `dev_tools`、许可证 MIT、一句话简介、关键词、源码/Issue、`PAPER` 26.3、版本渠道 `Release` **全部对齐**；仅主页仍为默认占位（47 字符），改由发版同步写入 |
 | 2026-11-30 | 维护者上传图标后核对 | **Hangar** 图标已生效：`https://hangarcdn.papermc.io/avatars/project/7932.webp`（256×256，内容为 `icon.png` 的方块汇聚徽标，已人工比对）。**Modrinth** 项目仍在审核（公开 API 404），图标待审核完成后核对 |
 | 2026-11-30 | 图标入库（子仓库 PR #77，`6004afe`） | `assets/branding/icon.png`（1254 × 1254，单一高分辨率资产，已剥离 `caBX` 内容凭证）；README 顶部展示。**平台图标仍待维护者在 Hangar / Modrinth 网页上传**（两平台无图标 API） |
-| 2026-11-30 | `gh workflow run marketplace-pages.yml -f apply=true` | **Modrinth**：`description` + `body` 同步成功（HTTP 200）；**Hangar**：`PATCH /pages/editmain` 返回 **401**，即 `HANGAR_API_TOKEN` 缺少 `edit_page` 权限 —— 需维护者在 Hangar 账号设置里为该 API key 补上后重跑 |
+| 2026-11-30 | `gh workflow run marketplace-pages.yml -f apply=true` | **Modrinth**：`description` + `body` 同步成功（HTTP 200）；**Hangar**：`PATCH /pages/editmain` 返回 **401**（当时误判为缺少 `edit_page`，实际是鉴权方式错误，见下一行） |
+| 2026-11-30 | 对照 `OrzMC/RealTime` 的 `scripts/hangar-page.sh` 后修正鉴权并重跑 | **Hangar 主页同步成功**（891 字符）：先 `POST /api/v1/authenticate?apiKey=…` 换 JWT，再用 `Authorization: Bearer <jwt>` 调 `PATCH /pages/editmain/PluginTemplate`。同一轮 Modrinth 为 `unchanged`（内容已一致）。复跑 `python3 scripts/platform_audit.py` → **aligned（exit 0）**：图标、`SUPPORTS_FOLIA`、主页、版本渠道全部通过；Modrinth 仍显示 `unavailable`（审核中） |
 
 ## 同步机制（发版时自动 + 手动工作流）
 
