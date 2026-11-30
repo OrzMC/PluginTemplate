@@ -135,6 +135,20 @@ Useful tooling discovered while establishing this (reusable for other block-enti
   vanilla GUI sends; read the NBT back to confirm.
 - On Folia, `setblock … {Command:"…"}` did not store the command (read back as `""`); the client packet did.
 
+### Final metadata gate — PASS
+
+The release descriptor now declares `folia-supported: true`, and the gate was executed against the exact release JAR
+(local run, 2026-11-30; CI repeats it on every PR):
+
+| Run | Server | JAR SHA-256 | `folia_test_metadata_injected` | Checks |
+|---|---|---|---|---|
+| Paper | 26.3 build 263 | `db452ceb44c4f7e8f58766ae58aa33547a72a38d7b191d464c5f536d8a8938e6` | false | plugin enabled, `/template`, reload, clean shutdown, exit 0 |
+| Folia | 26.3 build 30 | `db452ceb44c4f7e8f58766ae58aa33547a72a38d7b191d464c5f536d8a8938e6` | **false** | same, plus the scheduler harness (`FOLIA_ACCEPTANCE_PASS`) |
+
+The two runs used **the same artifact** (identical SHA-256, no test-time descriptor rewrite), which is the condition the
+handoff required before claiming Folia support. `scripts/smoke-paper.py` now only creates a modified test copy when the real
+descriptor lacks the flag.
+
 ### Client-version note for future runs
 
 Bridged client versions `1.21.9`, `1.21.4` and `26.1` are kicked within ~1 s with

@@ -1,6 +1,7 @@
 # Folia compatibility audit
 
-- Status: P2.5 initial implementation merged (PR #56, `f7a7856`); P2.6/P2.7 remain open
+- Status: **P2.5/P2.6/P2.7 complete**; `folia-supported: true` declared after the same-JAR dual-platform gate
+  (Paper 26.3 build 263 + Folia 26.3 build 30, identical SHA-256, `folia_test_metadata_injected: false`)
 - Target: Paper 26.3 and Folia 26.3
 - Audited baseline: `main` after v1.0.0 scope PR #55
 - Compatibility declaration: intentionally absent until implementation and runtime gates pass
