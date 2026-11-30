@@ -9,6 +9,20 @@
 
 ## [Unreleased]
 
+### 安全
+
+- **7 个受安全公告影响的传递依赖已升到修复版本**：`guava 33.7.2-jre`、`log4j-api 2.26.1`、
+  `plexus-utils 3.6.1`、`commons-lang3 3.18.0`（`paper-api` / `mockbukkit` 传递依赖），以及
+  `httpclient5 5.6.3`、`httpcore5 5.4.3`、`httpcore5-h2 5.4.3`（Hangar 发布插件的构建类路径）。
+  覆盖范围与原因见 [`docs/security.md`](docs/security.md) 的「Dependency security overrides」。
+
+### 升级须知
+
+- 这些版本**不随插件 JAR 分发**：`paper-api` 的传递依赖由服务端在运行时提供，HTTP 客户端只存在于
+  发布插件的构建类路径。因此升级后**无需**改动服务器或插件运行配置。
+- 若你曾在本模板生成的项目里手工锁定过上述依赖的版本，请确认不低于上表版本，否则本地构建仍可能
+  解析到受影响版本。
+
 ## [1.0.1] - 2026-11-30
 
 发版流程补全：现在每次发版都会把"这一版改了什么"和"项目是什么"同时推到三个平台。
