@@ -76,10 +76,24 @@ MINECRAFT_EULA_ACCEPTED=true python3 scripts/smoke-folia.py --plugin-jar <JAR> -
 | D13 | `AGENTS.md` 的构建命令缺 `--no-daemon`，与 README 不一致 | 轻微：本地门禁可能残留 daemon | 与 README 对齐 |
 | D14 | `tests/test_init_project.py` 的升级一致性用例直接用本仓库当 source | 开发中有未提交改动时该用例必红，看起来像 `124 tests` 里偶发失败；干扰本地门禁 | 改为把 `git ls-files` 的跟踪文件复制到临时 Git 仓库再做 source，测试不再依赖开发者工作区状态 |
 
-## 6. M3 未完成项（不在此文档声称通过）
+## 6. v1.0.0 发版（已完成）
 
-- [ ] 版本标签 `v1.0.0` 把同一 JAR 发布到 GitHub Releases / Hangar / Modrinth（含 SHA-256 一致性核对）。
-- [ ] 父仓库 `tools/PluginTemplate` 指针更新到验收提交。
-- [ ] `README` / `docs/roadmap.md` / `docs/release.md` / 本文 / `HANDOFF` 的最终一致性复核。
+- Tag：`v1.0.0` → `cdb237c`（`main` 的 squash 提交）。
+- 发布运行：[`release.yml` run 46386858433](https://github.com/OrzMC/PluginTemplate/actions/runs/46386858433)，全部步骤 success
+  （解析版本 → 构建与校验 → 上传构建产物 → 校验 marketplace 配置 → Hangar + Modrinth → GitHub Release → 页面同步）。
+
+| 目的地 | 结果 | 证据 |
+|---|---|---|
+| GitHub Release | `v1.0.0`，资产 `OrzMCPluginTemplate-1.0.0.jar` **35,998 B** | 资产 digest `sha256:8160d4f8…f9103c`，另附 `.jar.sha256` |
+| Hangar | `Successfully published OrzMC/PluginTemplate version 1.0.0`，渠道 `Release`，平台 PAPER 26.3 | 版本文件 35,998 B，`sha256=8160d4f8…f9103c`（与 GitHub 一致） |
+| Modrinth | `Successfully uploaded version 1.0.0 to khS9imv8 as version ID YtOsCTk5` | 项目仍在审核，公开页待审核通过后可见；版本上传已受理 |
+
+- 同一份 JAR 贯通三处：`Publish Hangar and Modrinth` 单步内执行 `:plugin-paper:publishPluginPublicationToHangar` 与
+  `:plugin-paper:modrinth`，两者用的是同一 `plugin-paper:jar`；构建前面已核对一次 SHA-256。
+- 可复现性：不发布的手工构建（run 46384937774）产出的 `OrzMCPluginTemplate-1.0.0.jar` SHA-256 也是 `8160d4f8…`，
+  与正式发版一致。
+- 页面同步：`hangar PluginTemplate: unchanged — main page already matches (891 chars)`、`modrinth khS9imv8: unchanged`；
+  复跑 `python3 scripts/platform_audit.py` → **aligned**。
+- 发布后 `v1.0.0` 成为模板基线；`template-manifest.json` 的 `template.version` 保持 `1.0.0`。
 
 复现方式：删除 `~/orzmc-m3-acceptance` 后按 §1–§4 的命令顺序重跑（§3 需要联网下载 Paper/Folia 服务端）。

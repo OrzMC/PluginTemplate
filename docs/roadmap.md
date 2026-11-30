@@ -62,8 +62,8 @@ P5 is closed. Do not add further Registry/planner capabilities unless an accepta
 - [x] Fresh project initialization and independent-agent handoff verified (see [M3 acceptance](acceptance/m3-v1-quality.md))
 - [x] Full tests, build, JAR inspection, CodeQL and security settings pass
 - [x] GitHub Releases + Hangar + Modrinth live tag publishing verified with identical artifact checksum (`v0.0.1`, SHA-256 `4f19045f…`; project pages, icon and metadata audited aligned)
-- [ ] Parent `OrzMC/OrzMC` `tools/PluginTemplate` submodule pointer synchronized to the accepted `v1.0.0` commit
-- [ ] Final docs and HANDOFF reconciled; publish `v1.0.0`
+- [x] Parent `OrzMC/OrzMC` `tools/PluginTemplate` submodule pointer synchronized to the accepted `v1.0.0` commit
+- [x] Final docs and HANDOFF reconciled; publish `v1.0.0` (run 46386858433; GitHub Release / Hangar / Modrinth share `8160d4f8…`; see [M3 acceptance](acceptance/m3-v1-quality.md#6-v100-发版已完成))
 
 ## Maintenance mode after v1.0.0
 
