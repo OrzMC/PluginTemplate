@@ -13,6 +13,11 @@ on:
         required: false
         default: ""
         type: string
+      modrinth_version_id:
+        description: "Optional: Modrinth version ID (needed while the project is under review, where reads 404)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -46,9 +51,11 @@ jobs:
         if: ${{ inputs.version_changelog != '' }}
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_VERSION_ID: ${{ inputs.modrinth_version_id }}
         run: |
           python3 scripts/sync_version_changelog.py \
             --version "${{ inputs.version_changelog }}" \
+            ${MODRINTH_VERSION_ID:+--modrinth-version-id "$MODRINTH_VERSION_ID"} \
             ${{ inputs.apply && '--apply' || '' }}
 
       - name: Verify with the read-only audit

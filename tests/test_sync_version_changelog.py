@@ -50,6 +50,15 @@ class ModrinthChangelogTests(unittest.TestCase):
         self.assertEqual(result["action"], "unchanged")
         self.assertEqual(len(calls), 1)
 
+    def test_direct_version_id_skips_the_listing(self) -> None:
+        request_json, calls = fake_api([])
+        result = module.sync_modrinth(
+            "khS9imv8", "1.0.0", NOTES, "token", apply=True, version_id="YtOsCTk5", request_json=request_json
+        )
+        self.assertEqual(result["action"], "updated YtOsCTk5")
+        self.assertEqual([call[0] for call in calls], ["PATCH"])
+        self.assertTrue(calls[0][1].endswith("/version/YtOsCTk5"))
+
     def test_missing_version_is_an_error(self) -> None:
         request_json, _ = fake_api([{"id": "abc", "version_number": "0.9.0", "changelog": ""}])
         with self.assertRaises(RuntimeError):

@@ -67,8 +67,21 @@ def sync_modrinth(
     token: str | None,
     *,
     apply: bool,
+    version_id: str | None = None,
     request_json=http_request_json,
 ) -> dict:
+    # A project still under review answers 404 to every public read, so the caller may
+    # pass the version ID printed by Minotaur and skip the (unavailable) listing.
+    if version_id:
+        if not apply:
+            return {"platform": "modrinth", "version": number, "action": "would update (direct id)"}
+        if not token:
+            raise RuntimeError("MODRINTH_TOKEN is required to write a version changelog")
+        status, _ = request_json("PATCH", f"{MODRINTH_API}/version/{version_id}", token, {"changelog": changelog})
+        if status not in (200, 204):
+            raise RuntimeError(f"Modrinth rejected the changelog update (HTTP {status})")
+        return {"platform": "modrinth", "version": number, "action": f"updated {version_id}"}
+
     status, versions = request_json("GET", f"{MODRINTH_API}/project/{project_id}/version", None, None)
     if status != 200 or not isinstance(versions, list):
         raise RuntimeError(f"cannot list Modrinth versions (HTTP {status})")
@@ -105,6 +118,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", required=True, help="published version, e.g. 1.0.0")
     parser.add_argument("--changelog", type=Path, default=DEFAULT_CHANGELOG)
     parser.add_argument("--modrinth-id", default="khS9imv8")
+    parser.add_argument(
+        "--modrinth-version-id",
+        default="",
+        help="Modrinth version ID (printed by Minotaur); use it while the project is still under review",
+    )
     parser.add_argument("--hangar-slug", default="PluginTemplate")
     parser.add_argument("--modrinth-token", default=None, help="defaults to $MODRINTH_TOKEN")
     parser.add_argument("--apply", action="store_true")
@@ -126,6 +144,7 @@ def main(argv: list[str] | None = None) -> int:
                 notes,
                 args.modrinth_token or os.environ.get("MODRINTH_TOKEN"),
                 apply=args.apply,
+                version_id=args.modrinth_version_id or None,
             )
         )
     except RuntimeError as error:
