@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -231,11 +232,20 @@ def audit(
     }
 
 
+def default_targets() -> tuple[str, str]:
+    """Return (hangar slug, modrinth id) from the repository variables, else the template's."""
+    hangar = os.environ.get("HANGAR_PROJECT_ID", "").strip()
+    slug = hangar.rsplit("/", 1)[-1] if hangar else "PluginTemplate"
+    modrinth = os.environ.get("MODRINTH_PROJECT_ID", "").strip() or "khS9imv8"
+    return slug, modrinth
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--doc", type=Path, default=DOC_DEFAULT, help="canonical platform listings document")
-    parser.add_argument("--hangar-slug", default="PluginTemplate")
-    parser.add_argument("--modrinth-id", default="khS9imv8")
+    default_slug, default_id = default_targets()
+    parser.add_argument("--hangar-slug", default=default_slug)
+    parser.add_argument("--modrinth-id", default=default_id)
     parser.add_argument("--format", choices=["text", "json"], default="text")
     args = parser.parse_args(argv)
 

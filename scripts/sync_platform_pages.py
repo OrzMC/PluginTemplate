@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -27,6 +28,20 @@ from pathlib import Path
 HANGAR_API = "https://hangar.papermc.io/api/v1"
 MODRINTH_API = "https://api.modrinth.com/v2"
 USER_AGENT = "OrzMC/PluginTemplate page-sync"
+# Generated projects have their own marketplaces. The release workflow sets these
+# repository variables for the publishers, so reuse them here instead of defaulting
+# to the template's own project (which would write the template's pages, or now
+# fail the release closed).
+DEFAULT_HANGAR_SLUG = "PluginTemplate"
+DEFAULT_MODRINTH_ID = "khS9imv8"
+
+
+def default_targets() -> tuple[str, str]:
+    """Return (hangar slug, modrinth id) from the environment, falling back to the template."""
+    hangar = os.environ.get("HANGAR_PROJECT_ID", "").strip()
+    slug = hangar.rsplit("/", 1)[-1] if hangar else DEFAULT_HANGAR_SLUG
+    modrinth = os.environ.get("MODRINTH_PROJECT_ID", "").strip() or DEFAULT_MODRINTH_ID
+    return slug, modrinth
 DOC_DEFAULT = Path(__file__).resolve().parents[1] / "docs/platform-listings.md"
 
 
@@ -193,15 +208,14 @@ def sync_modrinth(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--doc", type=Path, default=DOC_DEFAULT)
-    parser.add_argument("--hangar-slug", default="PluginTemplate")
-    parser.add_argument("--modrinth-id", default="khS9imv8")
+    default_slug, default_id = default_targets()
+    parser.add_argument("--hangar-slug", default=default_slug)
+    parser.add_argument("--modrinth-id", default=default_id)
     parser.add_argument("--hangar-token", default=None, help="defaults to $HANGAR_API_TOKEN")
     parser.add_argument("--modrinth-token", default=None, help="defaults to $MODRINTH_TOKEN")
     parser.add_argument("--apply", action="store_true", help="write the changes (default: dry-run)")
     parser.add_argument("--format", choices=["text", "json"], default="text")
     args = parser.parse_args(argv)
-
-    import os
 
     hangar_token = args.hangar_token or os.environ.get("HANGAR_API_TOKEN")
     modrinth_token = args.modrinth_token or os.environ.get("MODRINTH_TOKEN")

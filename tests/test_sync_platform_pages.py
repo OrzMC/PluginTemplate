@@ -1,13 +1,22 @@
 import io
 import json
+import os
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from sync_platform_pages import ListingContent, main, parse_listing, sync_hangar, sync_modrinth
+from sync_platform_pages import (
+    ListingContent,
+    default_targets,
+    main,
+    parse_listing,
+    sync_hangar,
+    sync_modrinth,
+)
 
 
 LONG_PAGE = (
@@ -216,3 +225,21 @@ class CliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TargetResolutionTests(unittest.TestCase):
+    """A generated project must sync its own pages, not the template's."""
+
+    def test_repository_variables_win(self) -> None:
+        with mock.patch.dict(
+            os.environ, {"HANGAR_PROJECT_ID": "OrzMC/DemoPlugin", "MODRINTH_PROJECT_ID": "abcd1234"}, clear=False
+        ):
+            self.assertEqual(default_targets(), ("DemoPlugin", "abcd1234"))
+
+    def test_missing_variables_fall_back_to_the_template(self) -> None:
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(default_targets(), ("PluginTemplate", "khS9imv8"))
+
+    def test_bare_slug_variable_is_used_as_is(self) -> None:
+        with mock.patch.dict(os.environ, {"HANGAR_PROJECT_ID": "DemoPlugin"}, clear=True):
+            self.assertEqual(default_targets()[0], "DemoPlugin")

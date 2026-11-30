@@ -1,6 +1,8 @@
 import json
 import tempfile
+import os
 import unittest
+from unittest import mock
 from pathlib import Path
 import sys
 
@@ -218,3 +220,21 @@ class AuditAggregateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AuditTargetTests(unittest.TestCase):
+    """The audit must look at the running project's listings, not the template's."""
+
+    def test_repository_variables_win(self) -> None:
+        from platform_audit import default_targets
+
+        with mock.patch.dict(
+            os.environ, {"HANGAR_PROJECT_ID": "OrzMC/DemoPlugin", "MODRINTH_PROJECT_ID": "abcd1234"}, clear=False
+        ):
+            self.assertEqual(default_targets(), ("DemoPlugin", "abcd1234"))
+
+    def test_missing_variables_fall_back_to_the_template(self) -> None:
+        from platform_audit import default_targets
+
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(default_targets(), ("PluginTemplate", "khS9imv8"))

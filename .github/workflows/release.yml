@@ -143,6 +143,8 @@ jobs:
       - name: Sync project overview pages from docs/platform-listings.md
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
+          HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
           HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: python3 scripts/sync_platform_pages.py --apply
@@ -150,6 +152,8 @@ jobs:
       - name: Verify project overview pages match the docs
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
+          HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
           HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: python3 scripts/sync_platform_pages.py
