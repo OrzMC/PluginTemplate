@@ -224,6 +224,8 @@ gh api repos/OrzMC/OrzMC/rulesets/<RULESET_ID>
 
 ## 5. 核验结果（本地智能体，2026-11-30）
 
+> ⚠️ 本节是**变更前基线**（20:15–20:17 快照）。维护者随后批准执行 §6 方案，实际变更与回读状态见 [§7 执行记录](#7-执行记录2026-11-30维护者批准全部执行后实施)。
+>
 > 执行者：本地 `gh` CLI（OAuth 应用 token），身份 `wangzhizhou`，对两仓均为 `permissions.admin=true`。
 > 方法：全部为 REST API **只读**读取，未使用浏览器会话；**未修改任何设置、权限、Rulesets、密钥**。
 > 时间：2026-11-30 20:15–20:17（北京时间）；API `Date` 头 12:16 GMT。
@@ -287,10 +289,10 @@ OrzMC 的 code-scanning `404` 判定为「无分析」而非权限拒绝：`X-Ac
 
 ---
 
-## 6. 处置方案（待批准后执行，本轮未改动任何设置）
+## 6. 处置方案（§7 已按「全部执行」实施，表格保留为方案依据）
 
 > 分层：**P0** 直接影响仓库可被破坏/绕过的风险；**P1** 覆盖缺口；**P2** 加固与一致性。
-> 所有命令均为 `gh api` 写操作，**执行前请逐条确认**。回滚命令一并给出。
+> 所有命令均为 `gh api` 写操作，回滚命令一并给出；实际执行结果见 §7。
 
 ### 6.1 P0 — Ruleset 缺口（两个仓库）
 
@@ -362,6 +364,8 @@ gh api -X PATCH repos/OrzMC/OrzMC/code-scanning/default-setup -f state=not-confi
 | H3 | 私密漏洞报告 disabled → enabled | PluginTemplate（OrzMC 已开启） |
 | H4 | 补记 ruleset 新参数到 §2.1 | 本文档（无需 GitHub 变更） |
 
+> 实测教训：H1/H2 的 `PATCH /repos/{owner}/{repo}` 会返回 **200 但静默忽略**，需在 UI 开启；详见 §7.2。
+
 ```bash
 # H1–H3 均走 PATCH /repos/{owner}/{repo}，一次可合并为一次调用
 gh api -X PATCH repos/OrzMC/PluginTemplate \
@@ -383,3 +387,55 @@ gh api -X PUT repos/OrzMC/PluginTemplate/private-vulnerability-reporting
 1. R3（PluginTemplate 审批人数 0→1）是否接受对自动合并的影响？
 2. R2 对 OrzMC 单人维护是否接受「必须走 PR」？（若否，仅做 R1）
 3. C1 启用后是否接受首轮 CodeQL 告警噪音与分诊成本？
+
+---
+
+## 7. 执行记录（2026-11-30，维护者批准「全部执行」后实施）
+
+> 授权：维护者回复「全部执行」，即 §6.5 表格中的 `R1+R2+C1+H1+H2+H3`。
+> 执行者身份／权限同 §5；每次写操作后立即回读验证，证据如下。
+
+### 7.1 已生效
+
+| # | 变更 | 仓库 | before | after | 验证证据 |
+|---|---|---|---|---|---|
+| R1 | ruleset `ai-gate` 增加 `deletion` + `non_fast_forward` | OrzMC | 仅 `required_status_checks` | 4 条规则 | `GET /rules/branches/main` → `required_status_checks`, `deletion`, `non_fast_forward`, `pull_request` |
+| R2 | ruleset `ai-gate` 增加 `pull_request`（审批 0，merge/squash/rebase） | OrzMC | 无 PR 要求 | `pull_request` 生效 | 同上；`enforcement=active`、`bypass_actors=[]`、`current_user_can_bypass=never`、`updated_at=2026-11-30T20:23:32+08:00` |
+| C1 | Code Scanning default setup 启用（`actions`+`python`） | OrzMC | `state=not-configured` | `state=configured`，`languages=[actions,python]` | `GET /code-scanning/default-setup`；CodeQL Setup run `46418216720` → `completed/success`；分析产出 `python`(0 告警) / `actions`(1 告警) `2026-11-30T12:24Z` |
+| H3 | 私密漏洞报告启用 | PluginTemplate | `{"enabled":false}` | `{"enabled":true}` | `PUT /private-vulnerability-reporting` → `204`；`GET` → `{"enabled":true}` |
+
+回滚：
+
+```bash
+gh api -X PUT repos/OrzMC/OrzMC/rulesets/26910337 --input /tmp/ai-gate.before.json   # 回到仅 required_status_checks
+gh api -X PATCH repos/OrzMC/OrzMC/code-scanning/default-setup -f state=not-configured
+gh api -X DELETE repos/OrzMC/PluginTemplate/private-vulnerability-reporting
+```
+
+### 7.2 已尝试但**未生效**（不得记为已开启）
+
+| # | 变更 | 仓库 | 结果 |
+|---|---|---|---|
+| H1 | `secret_scanning_validity_checks` → enabled | PluginTemplate / OrzMC | `PATCH /repos/{owner}/{repo}` 返回 **200**，但 `GET` 回读仍为 `disabled`；两种 payload（嵌套 `security_and_analysis` 对象、`-f 'security_and_analysis[...]'` 点式）均已试过，**两次均被服务端接受但未应用** |
+| H2 | `secret_scanning_non_provider_patterns` → enabled | 同上 | 同上 |
+
+结论：这两项当前状态仍为 **Disabled**。REST 写入被静默忽略，推测需要 GitHub UI（Settings → Code security and analysis）或组织级 Secret Protection 配置，当前的 OAuth token scopes（无 `security_events`）可能也是因素之一。**这不是权限报错（无 403），所以不能推断为策略禁止，只能记为「API 写入无效，需 UI 人工开启」。**
+
+### 7.3 按决定**未执行**
+
+| 项 | 原因 |
+|---|---|
+| R3（PluginTemplate 审批人数 0→1） | 会阻塞 AI 代理 PR 的自动合并路径，需先定流程 |
+| C2（PluginTemplate 对 `actions`/`python` 启用 default setup） | 不在「全部执行」范围；`java-kotlin` 已由自定义 `codeql.yml` 覆盖 |
+| §6.3（7 条依赖告警分诊、给 OrzMC 补 `dependabot.yml`） | 不在「全部执行」范围，且 `dependabot.yml` 属代码改动需走 PR |
+
+### 7.4 本次变更产生的首个新告警
+
+C1 首轮扫描在 `OrzMC/OrzMC` 产生 1 条 CodeQL 告警：
+
+- 规则：`actions/missing-workflow-permissions`（medium）
+- 位置：`.github/workflows/ci.yml:15`
+- 含义：workflow 未声明 `permissions`，默认继承仓库级较宽权限；最小权限建议显式写 `permissions: contents: read`。
+
+建议作为独立 PR 处理（属 `OrzMC/OrzMC` 的代码变更，不在本次安全设置范围内）。
+
