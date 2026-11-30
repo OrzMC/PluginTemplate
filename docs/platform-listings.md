@@ -22,7 +22,7 @@
 | 服务端 | Paper 26.3 / Folia 26.3（`folia-supported: true`，同 JAR 双端验收通过） |
 | 发布渠道 | Hangar `Release`；标签只接受稳定语义版本 `vX.Y.Z` |
 | 平台版本 | `PAPER` 26.3；Modrinth loaders `paper` + `folia`，game version `26.3` |
-| 图标 | `assets/branding/icon.png`（1254 × 1254，单一高分辨率资产；维护规则见 [`assets/branding/README.md`](../assets/branding/README.md)） |
+| 图标 | `assets/branding/icon.png`（1254 × 1254，单一高分辨率资产；维护规则见 [`assets/branding/README.md`](../assets/branding/README.md)）；平台侧由网页上传，`platform_audit.py` 校验图标是否存在 |
 | 只能网页改 | Hangar：名称、一句话简介、分类、关键词、链接、图标；Modrinth：名称、slug、图标、画廊、审核状态 |
 
 Hangar 的项目信息没有可用 API（`PATCH/PUT /api/v1/projects/{slug}` 均为 405），Modrinth 的项目字段需要
@@ -52,6 +52,7 @@ Template upgrades for generated projects are PR-only and never merge automatical
 |---|---|---|
 | 2026-11-30 | `python3 scripts/platform_audit.py` | 首次执行：Hangar 名称/分类/许可/简介/链接与本文不一致（项目创建时的占位文案）；Modrinth 项目审核中，公开 API 不可读 |
 | 2026-11-30 | 维护者手工修正 Hangar 网页字段后复跑审计 | 名称、分类 `dev_tools`、许可证 MIT、一句话简介、关键词、源码/Issue、`PAPER` 26.3、版本渠道 `Release` **全部对齐**；仅主页仍为默认占位（47 字符），改由发版同步写入 |
+| 2026-11-30 | 维护者上传图标后核对 | **Hangar** 图标已生效：`https://hangarcdn.papermc.io/avatars/project/7932.webp`（256×256，内容为 `icon.png` 的方块汇聚徽标，已人工比对）。**Modrinth** 项目仍在审核（公开 API 404），图标待审核完成后核对 |
 | 2026-11-30 | 图标入库（子仓库 PR #77，`6004afe`） | `assets/branding/icon.png`（1254 × 1254，单一高分辨率资产，已剥离 `caBX` 内容凭证）；README 顶部展示。**平台图标仍待维护者在 Hangar / Modrinth 网页上传**（两平台无图标 API） |
 | 2026-11-30 | `gh workflow run marketplace-pages.yml -f apply=true` | **Modrinth**：`description` + `body` 同步成功（HTTP 200）；**Hangar**：`PATCH /pages/editmain` 返回 **401**，即 `HANGAR_API_TOKEN` 缺少 `edit_page` 权限 —— 需维护者在 Hangar 账号设置里为该 API key 补上后重跑 |
 

@@ -49,6 +49,7 @@ def hangar_project(**overrides):
             "tags": ["SUPPORTS_FOLIA"],
         },
         "supportedPlatforms": {"PAPER": ["26.3"]},
+        "avatarUrl": "https://hangarcdn.papermc.io/avatars/project/7932.webp?v=1",
     }
     project.update(overrides)
     return project
@@ -128,6 +129,17 @@ class HangarAuditTests(unittest.TestCase):
         self.assertIn("channel 'Snapshot'", joined)
         self.assertIn("expected 26.3", joined)
 
+    def test_missing_hangar_icon_is_reported(self):
+        project = hangar_project(avatarUrl=None)
+        fetch = fake_fetch({
+            "/projects/PluginTemplate/versions": (200, {"result": []}),
+            "/projects/PluginTemplate": (200, project),
+        })
+        failures, _ = audit_hangar(
+            "PluginTemplate", EXPECTED, fetch=fetch, fetch_page=lambda url: "x" * 300
+        )
+        self.assertTrue(any("icon is missing" in failure for failure in failures))
+
     def test_missing_project_is_reported(self):
         failures, _ = audit_hangar("Nope", EXPECTED, fetch=fake_fetch({}), fetch_page=lambda url: "")
         self.assertTrue(failures and "could not read project" in failures[0])
@@ -148,10 +160,25 @@ class ModrinthAuditTests(unittest.TestCase):
             "description": EXPECTED["一句话简介"],
             "source_url": EXPECTED["源码"],
             "issues_url": EXPECTED["问题追踪"],
+            "icon_url": "https://cdn.modrinth.com/data/khS9imv8/icon.png",
         }
         failures, notes = audit_modrinth("khS9imv8", EXPECTED, fetch=fake_fetch({"project/khS9imv8": (200, project)}))
         self.assertEqual(failures, [])
         self.assertTrue(notes)
+
+    def test_missing_modrinth_icon_is_reported(self):
+        project = {
+            "loaders": ["paper", "folia"],
+            "game_versions": ["26.3"],
+            "categories": ["library", "utility"],
+            "license": {"id": "MIT"},
+            "description": EXPECTED["一句话简介"],
+            "source_url": EXPECTED["源码"],
+            "issues_url": EXPECTED["问题追踪"],
+            "icon_url": "",
+        }
+        failures, _ = audit_modrinth("khS9imv8", EXPECTED, fetch=fake_fetch({"project/khS9imv8": (200, project)}))
+        self.assertTrue(any("icon is missing" in failure for failure in failures))
 
     def test_drift_is_reported(self):
         project = {
