@@ -2,7 +2,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 import sys
 
@@ -160,6 +160,32 @@ class ModrinthSyncTests(unittest.TestCase):
     def test_apply_without_token_is_an_error(self):
         with self.assertRaises(RuntimeError):
             sync_modrinth("khS9imv8", CONTENT, None, apply=True, request_json=lambda *a: (404, None))
+
+
+class ErrorAggregationTests(unittest.TestCase):
+    def test_one_platform_failing_does_not_hide_the_other(self):
+        import sync_platform_pages as module
+
+        def fake_hangar(*args, **kwargs):
+            raise RuntimeError("hangar needs edit_page")
+
+        def fake_modrinth(*args, **kwargs):
+            return {"platform": "modrinth", "project": "khS9imv8", "action": "updated", "detail": "ok"}
+
+        original = (module.sync_hangar, module.sync_modrinth)
+        module.sync_hangar, module.sync_modrinth = fake_hangar, fake_modrinth
+        try:
+            with tempfile.TemporaryDirectory() as temp:
+                doc = write_doc(temp)
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    code = module.main(["--doc", str(doc), "--format", "json"])
+        finally:
+            module.sync_hangar, module.sync_modrinth = original
+        self.assertEqual(code, 2)
+        payload = json.loads(out.getvalue())
+        self.assertEqual(payload["results"][0]["platform"], "modrinth")
+        self.assertIn("edit_page", payload["errors"][0])
 
 
 class CliTests(unittest.TestCase):
