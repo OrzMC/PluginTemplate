@@ -107,7 +107,9 @@ def sync_hangar(
     request_json=http_request_json,
 ) -> dict:
     result = {"platform": "hangar", "project": slug, "action": "unchanged", "detail": None}
-    current = get_text(f"{HANGAR_API}/pages/main/{slug}", hangar_auth(token) if token else None).strip()
+    # The page read is public; sending an API key here makes Hangar answer 401 when the key
+    # lacks page scopes, so read anonymously and only authenticate the write.
+    current = get_text(f"{HANGAR_API}/pages/main/{slug}").strip()
     if current == content.page.strip():
         result["detail"] = f"main page already matches ({len(current)} chars)"
         return result
@@ -124,7 +126,8 @@ def sync_hangar(
         {"content": content.page},
     )
     if status not in (200, 204):
-        raise RuntimeError(f"Hangar page update failed with HTTP {status} (token needs the edit_page scope)")
+        hint = " (HTTP 401/403 means the API key lacks the edit_page scope)" if status in (401, 403) else ""
+        raise RuntimeError(f"Hangar page update failed with HTTP {status}{hint}")
     result["action"] = "updated"
     result["detail"] = "main page synced from docs/platform-listings.md"
     return result
@@ -166,7 +169,8 @@ def sync_modrinth(
         {"description": content.summary, "body": content.page},
     )
     if status not in (200, 204):
-        raise RuntimeError(f"Modrinth project update failed with HTTP {status} (token needs the WRITE_PROJECT scope)")
+        hint = " (HTTP 401/403 means the token lacks the WRITE_PROJECT scope)" if status in (401, 403) else ""
+        raise RuntimeError(f"Modrinth project update failed with HTTP {status}{hint}")
     result["action"] = "updated"
     result["detail"] = "description and body synced from docs/platform-listings.md"
     return result
