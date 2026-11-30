@@ -19,6 +19,7 @@ import json
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -90,8 +91,20 @@ def http_get_text(url: str, token: str | None = None) -> str:
         raise RuntimeError(f"GET {url} failed: {error}") from error
 
 
-def hangar_auth(token: str) -> str:
-    return f"HangarAuth {token}"
+def hangar_session_token(api_key: str, *, request_json=http_request_json) -> str:
+    """Exchange a Hangar API key for the short-lived JWT the page endpoints require.
+
+    Hangar does not accept the API key directly as an Authorization header: a rejected
+    header turns even public routes into 401s, and writes need ``Authorization: Bearer <jwt>``.
+    See OrzMC/RealTime ``scripts/hangar-page.sh`` for the same flow.
+    """
+    query = urllib.parse.urlencode({"apiKey": api_key})
+    status, payload = request_json("POST", f"{HANGAR_API}/authenticate?{query}", None, None)
+    if status != 200 or not isinstance(payload, dict) or not payload.get("token"):
+        raise RuntimeError(
+            f"Hangar API key exchange failed (HTTP {status}); create the key with the edit_page scope"
+        )
+    return str(payload["token"])
 
 
 # --- platform operations -----------------------------------------------------------------
@@ -119,10 +132,11 @@ def sync_hangar(
         return result
     if not token:
         raise RuntimeError("HANGAR_API_TOKEN is required to write the Hangar main page (scope: edit_page)")
+    jwt = hangar_session_token(token, request_json=request_json)
     status, _ = request_json(
         "PATCH",
         f"{HANGAR_API}/pages/editmain/{slug}",
-        hangar_auth(token),
+        f"Bearer {jwt}",
         {"content": content.page},
     )
     if status not in (200, 204):
