@@ -235,7 +235,7 @@ gh api repos/OrzMC/OrzMC/rulesets/<RULESET_ID>
 |---|---|---|---|
 | Secret Scanning | **Enabled** | API | `security_and_analysis.secret_scanning.status="enabled"`；`GET /secret-scanning/alerts` → `200 []`（0 条） |
 | Push Protection | **Enabled** | API | `secret_scanning_push_protection.status="enabled"` |
-| Dependabot Alerts | **Enabled** | HTTP 状态 | `GET /vulnerability-alerts` → **204 No Content**；`GET /dependabot/alerts` → 7 条 | 
+| Dependabot Alerts | **Enabled** | HTTP 状态 | `GET /vulnerability-alerts` → **204 No Content**；`GET /dependabot/alerts` → 7 条（全部 open：4 high / 3 medium） |
 | Dependabot Security Updates | **Enabled** | API + HTTP | `GET /automated-security-fixes` → `200 {"enabled":true,"paused":false}`；`dependabot_security_updates.status="enabled"` |
 | Code Scanning default setup | **Disabled** | API | `GET /code-scanning/default-setup` → `200 {"state":"not-configured"}` |
 | 自定义 CodeQL workflow | **Present** | 文件 + 运行记录 | `.github/workflows/codeql.yml`（`push`/`pr`/`cron "30 3 * * 1"`/`dispatch`，`java-kotlin`，JDK 25）；最新分析 `2026-11-30T12:14:27Z`，`tool=CodeQL`，`results_count=0` |
@@ -275,7 +275,7 @@ OrzMC 的 code-scanning `404` 判定为「无分析」而非权限拒绝：`X-Ac
 - `secret_scanning_non_provider_patterns = disabled`、`secret_scanning_validity_checks = disabled`（两仓相同）。
 - `OrzMC/OrzMC` **没有** `.github/dependabot.yml`（`GET /contents/.github/dependabot.yml` → 404）：无版本更新 PR，仅告警 + 安全更新。
 - 私密漏洞报告：PluginTemplate `{"enabled":false}`，OrzMC `{"enabled":true}`。
-- PluginTemplate 有 7 条 Dependabot 告警，其中 5 条 open（2×high `guava` / `httpcore5`、high `httpcore5-h2`、medium `httpclient5` / `log4j-api`）。
+- PluginTemplate 有 7 条 Dependabot 告警，**全部为 open**（4 high：`guava`、`httpcore5`、`httpcore5-h2`、`plexus-utils`；3 medium：`httpclient5`、`log4j-api`、`commons-lang3`）。`git push` 时的服务端提示也印证：「7 vulnerabilities on OrzMC/PluginTemplate's default branch (4 high, 3 moderate)」。
 
 ### 5.4 无法确认（Unknown，不得记为关闭）
 
@@ -338,7 +338,18 @@ gh api -X PATCH repos/OrzMC/OrzMC/code-scanning/default-setup -f state=not-confi
 
 ### 6.3 P1 — 依赖告警处置
 
-- PluginTemplate 5 条 open 告警：`guava`(high)、`httpcore5`(high)、`httpcore5-h2`(high)、`httpclient5`(medium)、`log4j-api`(medium)。
+- PluginTemplate 7 条 open 告警（`state=open` 全量核对，共 4 high / 3 medium）：
+
+  | # | 严重度 | 包 |
+  |---|---|---|
+  | 7 | high | `com.google.guava:guava` |
+  | 4 | high | `org.apache.httpcomponents.core5:httpcore5-h2` |
+  | 3 | high | `org.apache.httpcomponents.core5:httpcore5` |
+  | 2 | high | `org.codehaus.plexus:plexus-utils` |
+  | 6 | medium | `org.apache.httpcomponents.client5:httpclient5` |
+  | 5 | medium | `org.apache.logging.log4j:log4j-api` |
+  | 1 | medium | `org.apache.commons:commons-lang3` |
+
   安全更新已开启，但由于分组 + 每周节奏，需确认对应 Dependabot PR 是否已开；高优先级建议手工升级一次。
 - `OrzMC/OrzMC` 无 `dependabot.yml`：只有告警与安全更新，**没有常规版本更新**。建议补 `github-actions`（`directory: /`）以对齐 PluginTemplate。
 
@@ -363,7 +374,7 @@ gh api -X PUT repos/OrzMC/PluginTemplate/private-vulnerability-reporting
 
 1. **R1 + R2**（OrzMC ruleset 补 deletion / non_fast_forward / pull_request）——风险最低、收益最高，先做。
 2. **C1**（OrzMC 启用 default setup）——首次扫描可能产生大量告警，需预备分诊时间。
-3. **6.3**（清 5 条 open 告警 + 补 OrzMC 的 dependabot.yml）。
+3. **6.3**（清 7 条 open 告警 + 补 OrzMC 的 dependabot.yml）。
 4. **R3**（审批人数）需先明确 AI 代理 PR 的合并路径，否则会阻塞自动化。
 5. **H1–H4** 随时可做。
 
