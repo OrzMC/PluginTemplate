@@ -25,13 +25,14 @@ Paper API target is centralized in `gradle.properties` (26.3).
 
 ## Build
 
-Requires JDK 25 as the default `java`/`javac` (or `JAVA_HOME` pointing at a JDK 25 install); the build uses the Java 25 toolchain and `--release 25`, so an older JDK cannot compile it. Verify with `java -version` before building.
+Requires JDK 25 as the default `java`/`javac` (or `JAVA_HOME` pointing at a JDK 25 install); the build uses the Java 25 toolchain and `--release 25`, so an older JDK cannot compile it. Verify with `java -version` before building. The verification scripts use `$JAVA_HOME/bin/jar` when `JAVA_HOME` is set, so exporting `JAVA_HOME` is enough.
 
 Repository text files are normalized to LF by `.gitattributes` (only `*.bat` keeps CRLF), so `./gradlew` runs directly on Linux, macOS and WSL.
 
 ```bash
 ./gradlew --no-daemon clean check build
 bash scripts/inspect-jar.sh
+python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
 Output JAR: `plugin-paper/build/libs/OrzMCPluginTemplate-0.1.0-SNAPSHOT.jar`.

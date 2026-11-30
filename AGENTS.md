@@ -5,4 +5,4 @@
 - `plugin-core` must not depend on Bukkit/Paper. `plugin-paper` owns platform integration.
 - Prefer constructor injection and explicit composition; no DI framework without a demonstrated need.
 - Every acquired resource needs an owner and shutdown path. Do not claim Folia support before dedicated scheduling/thread-safety work and real verification.
-- Read architecture and roadmap docs before changing boundaries. Add tests and run `./gradlew clean check build`. Never weaken tests just to get green CI.
+- Read architecture and roadmap docs before changing boundaries. Add tests and run `./gradlew --no-daemon clean check build` plus the Python suite. Never weaken tests just to get green CI.
