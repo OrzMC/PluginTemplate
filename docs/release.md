@@ -42,8 +42,8 @@ A version is not shippable until users can read **what changed** and **what the 
   verified on 1.0.0: **Hangar** has no API to edit a published version (405 on every version write route), so the
   script prints the text to paste in the web UI; **Modrinth** answers 404 to `GET`/`PATCH` on a project under review
   (even with the token, even for a known version ID), so the changelog can only be backfilled after approval.
-  `version-notes-backfill.yml` does that automatically: it runs daily, treats "still under review" as pending and
-  writes the notes for the latest tag as soon as the platform answers again - no manual retry.
+  Retrying is a manual decision (`--tolerate-unavailable` keeps a review-blocked run green); earlier versions are not
+  backfilled retroactively - the next release carries its notes automatically.
 
 ## Release sequence
 
