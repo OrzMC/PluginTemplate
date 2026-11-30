@@ -6,7 +6,9 @@ section and passes it to both publishers). This helper exists for versions that
 were published before that wiring existed, or whose notes were wrong: it reads
 the same ``CHANGELOG.md`` section and compares it with what the platform shows.
 
-* Modrinth: ``PATCH /v2/version/{id}`` accepts a new ``changelog``.
+* Modrinth: ``PATCH /v2/version/{id}`` accepts a new ``changelog`` - but only once the project is
+  approved: while a project is under review every read/edit route answers 404 (verified on 1.0.0,
+  ``YtOsCTk5``, both with and without the token), so the backfill cannot run before approval.
 * Hangar: the public API has no endpoint to edit a published version's changelog
   (``PATCH``/``POST`` on the version path answer 405), so this script only reports
   the text to paste in the web UI instead of pretending to fix it.
