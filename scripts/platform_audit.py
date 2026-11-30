@@ -122,6 +122,11 @@ def audit_hangar(slug: str, expected: dict[str, str], fetch=fetch_json, fetch_pa
             failures.append(f"hangar links are missing {expected[key]} (web-only field)")
     if "PAPER" not in platforms:
         failures.append(f"hangar platforms are {platforms}, expected PAPER")
+    avatar = project.get("avatarUrl") or ""
+    if not avatar:
+        failures.append("hangar project icon is missing (Settings -> Icon); upload assets/branding/icon.png")
+    else:
+        notes.append(f"hangar icon: {avatar}")
 
     if "SUPPORTS_FOLIA" not in tags:
         notes.append("hangar project tag SUPPORTS_FOLIA is not enabled")
@@ -195,8 +200,13 @@ def audit_modrinth(project_id: str, expected: dict[str, str], fetch=fetch_json) 
         failures.append(f"modrinth source link is {source!r}, expected {expected['源码']!r}")
     if issues and expected["问题追踪"] not in issues:
         failures.append(f"modrinth issues link is {issues!r}, expected {expected['问题追踪']!r}")
+    icon = project.get("icon_url") or ""
+    if not icon:
+        failures.append("modrinth project icon is missing; upload assets/branding/icon.png in the project settings")
+    else:
+        notes.append(f"modrinth icon: {icon}")
     if not failures:
-        notes.append("modrinth: loaders, game version, license, description and links match the doc")
+        notes.append("modrinth: loaders, game version, license, description, links and icon match the doc")
     return failures, notes
 
 
