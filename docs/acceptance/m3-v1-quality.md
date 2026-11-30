@@ -1,7 +1,6 @@
 # M3 acceptance — fresh clone, generated project, dual-platform smoke, agent handoff
 
-**状态**：已完成（2026-11-30）。本文是 `M3 — v1.0.0 quality and release` 前四项的证据记录；
-**发版与指针同步（第 5–8 项）尚未执行**，见文末「剩余项」。
+**状态**：已完成（2026-11-30）。本文前四节记录 v1.0.0 的 M3 质量验收基线；第 6 节记录 v1.0.0 正式发布，第 7 节补充 v1.0.1 发布与父仓库子模块指针同步结果。文中的历史测试数据和 SHA-256 均保留为当时的验收证据。
 
 - 模板基线：`OrzMC/PluginTemplate` `main` = `36a5261`
 - 环境：macOS 27.2.1 / arm64 ｜ Temurin **25.0.5.1+2**（`JAVA_HOME` 指向该 JDK）
@@ -97,3 +96,15 @@ MINECRAFT_EULA_ACCEPTED=true python3 scripts/smoke-folia.py --plugin-jar <JAR> -
 - 发布后 `v1.0.0` 成为模板基线；`template-manifest.json` 的 `template.version` 保持 `1.0.0`。
 
 复现方式：删除 `~/orzmc-m3-acceptance` 后按 §1–§4 的命令顺序重跑（§3 需要联网下载 Paper/Folia 服务端）。
+
+
+## 7. v1.0.1 后续发布与父仓库指针同步（已完成）
+
+- 当前模板主分支：`67d3aaa102dcc711e89a7a3d9bad5bcc27d789bc`（2026-11-30）。
+- 正式版本：[v1.0.1](https://github.com/OrzMC/PluginTemplate/releases/tag/v1.0.1)，发布于 2026-11-30。
+- GitHub Release 资产：`OrzMCPluginTemplate-1.0.1.jar`，35,998 B；SHA-256：`832ba07761f0e4cf246ce748f8b0dc1bff9dd8230f6fe5c075f92a0a86e083f8`。
+- v1.0.1 变更说明来自 `CHANGELOG.md`，包括版本说明自动提取、Hangar/Modrinth 项目概览页同步及写后校验，以及生成项目 smoke 命令、JAR 检查脚本和测试稳定性修复。
+- 最新主分支提交的 CI 检查：build、Paper smoke、Folia smoke、CodeQL Java、Gradle dependency submission、Dependency Graph submission 均通过。
+- 父仓库 `OrzMC/OrzMC` 的 `tools/PluginTemplate` 子模块指针已核对为同一提交 `67d3aaa102dcc711e89a7a3d9bad5bcc27d789bc`。
+
+**结论**：v1.0.1 发布和父仓库子模块指针同步均已完成；原先“尚未执行”的表述已由本节更新。
