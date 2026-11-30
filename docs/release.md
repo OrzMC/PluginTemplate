@@ -25,6 +25,22 @@ Repository/environment **secrets**:
 
 The maintainer must create both marketplace projects, configure these values, verify the project metadata and Hangar's `Supports Folia` project tag, and keep tokens out of tracked files. The workflow runs [`scripts/validate_marketplace_config.py`](../scripts/validate_marketplace_config.py) before either marketplace upload and fails closed if any setting is absent or blank. Its subprocess regression tests cover both the missing/blank failure path and the complete-configuration success path; test credentials are never echoed.
 
+## Release content requirements
+
+A version is not shippable until users can read **what changed** and **what the project is**:
+
+- **Version notes** live in [`CHANGELOG.md`](../CHANGELOG.md) as a `## [x.y.z]` section written for users
+  (what changed, and what they must do when upgrading). The tag workflow extracts exactly that section
+  with `scripts/release_notes.py` and fails closed when it is missing or empty, so GitHub Release notes,
+  the Hangar version changelog and the Modrinth version changelog always carry the same text.
+  `python3 scripts/release_notes.py --check` runs in CI against `template-manifest.json`'s version.
+- **Project overview** (one-liner + long description) lives in [`platform-listings.md`](platform-listings.md)
+  and is written to the Hangar main page and the Modrinth project body on every tag; the release also
+  re-reads both pages afterwards and fails when they still differ from the document.
+- Published versions can be backfilled: `python3 scripts/sync_version_changelog.py --version 1.0.0 --apply`
+  (or `gh workflow run marketplace-pages.yml -f apply=true -f version_changelog=1.0.0`). Modrinth supports
+  editing a version's changelog; Hangar has no API for it, so the script prints the text to paste in the web UI.
+
 ## Release sequence
 
 1. Confirm the target commit is on `main`; CI, CodeQL, Paper 26.3 and Folia 26.3 acceptance are green.
@@ -38,8 +54,12 @@ The maintainer must create both marketplace projects, configure these values, ve
 5. The Hangar and Modrinth Gradle tasks upload the same `plugin-paper:jar` output used by the GitHub Release.
 6. The GitHub Release is created or updated with that JAR and its checksum.
 7. Verify the published version and downloaded artifact checksum on all three destinations.
-8. The same tag run re-syncs the Hangar main page and the Modrinth description/body from
-   [`platform-listings.md`](platform-listings.md) (`continue-on-error`, so a marketplace hiccup never fails a release).
+8. The same tag run extracts the version section from `CHANGELOG.md` **before** building (missing notes stop the
+   release), then publishes that text as the GitHub Release body, the Hangar version changelog and the Modrinth
+   version changelog.
+9. The tag run re-syncs the Hangar main page and the Modrinth description/body from
+   [`platform-listings.md`](platform-listings.md) and re-reads both pages to prove the sync landed; unlike earlier
+   releases this step is **not** `continue-on-error` — a publish without the refreshed overview is a failed release.
    Run it on demand with `gh workflow run marketplace-pages.yml -f apply=true`; the tokens need `edit_page` (Hangar)
    and `WRITE_PROJECT` (Modrinth) on top of the publish scopes.
 

@@ -57,12 +57,19 @@ tasks.register<Jar>("foliaAcceptanceJar") {
 // Marketplace publishing is configured against this module's one release JAR.
 // Credentials and project identifiers are supplied only by the tag-triggered workflow.
 val releaseJar = tasks.named<Jar>("jar")
+// Release notes come from CHANGELOG.md so every destination shows the same text.
+// The release workflow passes -PreleaseNotesFile=<extracted section>; local builds fall back.
+val releaseNotes: Provider<String> = providers.gradleProperty("releaseNotesFile").map { path ->
+    rootDir.resolve(path).readText().trim()
+}.orElse("Release ${project.version}. See CHANGELOG.md for details.")
+
 val hangarProjectId = providers.environmentVariable("HANGAR_PROJECT_ID")
 val modrinthProjectId = providers.environmentVariable("MODRINTH_PROJECT_ID")
 
 hangarPublish {
     publications.register("plugin") {
         version.set(project.version.toString())
+        changelog.set(releaseNotes)
         channel.set("Release")
         id.set(hangarProjectId)
         apiKey.set(providers.environmentVariable("HANGAR_API_TOKEN"))
@@ -81,7 +88,7 @@ modrinth {
     versionNumber.set(project.version.toString())
     versionName.set("OrzMC PluginTemplate ${project.version}")
     versionType.set("release")
-    changelog.set("Release ${project.version}. See the GitHub release notes for details.")
+    changelog.set(releaseNotes)
     uploadFile.set(releaseJar)
     gameVersions.add("26.3")
     loaders.addAll("paper", "folia")
