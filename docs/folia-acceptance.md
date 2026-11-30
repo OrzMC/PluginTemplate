@@ -111,27 +111,39 @@ thread and re-enters the *player's* EntityScheduler after the player has been mo
 Whole-log scan for `called from wrong thread`, `thread-ownership`, region violations, `IllegalStateException`,
 `not owned by current thread`, and any exception mentioning `cn.orzmc`: **0 matches**. Server shut down cleanly.
 
-### Command-block reply — BLOCKED (26.3 command surface)
+### Command-block reply — tooling solved, Folia execution blocked
 
-Everything up to the block-sender reply was prepared (command block placed next to the player, redstone verified in the
-same chunk via `piston[extended=true]` and `redstone_lamp[lit=true]`), but the block could not be programmed:
+The "no GUI client needed" path was found and is reproducible:
 
-- `/data` no longer exists in 26.3 (absent from the command list; there is no `/nbt` replacement), so block-entity output
-  cannot be read back at all.
-- `setblock … {…}` block-entity NBT is not applied: a chest placed with `Items:[…]` reads as empty (comparator + lamp stay
-  unlit), and `command_block{Command:"…"}` never runs.
-- The serverbound `update_command_block` packet from the bridged client has no effect either (the block still does not run
-  and a conditional chain block never fires).
+- Reading block-entity data works through the client `query_block_nbt` packet (mineflayer emits `nbt_query_response`), so
+  the removal of `/data` does not block inspection.
+- Writing the command works through `bot.setCommandBlock(pos, command, { mode: 2 })`, the same packet the vanilla GUI sends.
+  Verified by reading back `Command = "say …"` from the block.
+- `setblock … {…}` block-entity NBT is **not** applied on 26.3 (a chest placed with `Items:[…]` reads empty; the command block
+  keeps `Command: ""`), so commands cannot be used to program the block.
 
-Recorded as BLOCKED rather than failed: the plugin's block-sender path cannot be exercised without a way to program a
-command block. Finishing it requires either a Minecraft 26.3 client (to edit the block through its GUI) or a future
-protocol library that exposes 26.3 block-entity editing.
+Same fixture on both platforms, powered by a redstone block in the same chunk (redstone verified via `piston[extended=true]`):
+
+| Platform | `Command` set | `powered` | `SuccessCount` | Observed output |
+|---|---|---|---|---|
+| Paper 26.3 build 263 | yes | 1 | **1** | `[Not Secure] [@] PAPER_CB_OK` in the console |
+| Folia 26.3 build 29 | yes | 1 | **0** | nothing |
+
+So the remaining gap is **not** client tooling: on Folia 26.3 build 29 a powered command block with a valid command does not
+execute, while the identical fixture executes on Paper 26.3 from the same script. Powering it from a player instead of the
+console was attempted (bot places a redstone block) but the server rejected the placement (`Server did not answer the
+placement`), so that variant is still unproven.
+
+Recorded as BLOCKED for the plugin's block-sender reply: the block never runs on Folia, therefore the plugin's
+`BlockCommandSender` → `RegionScheduler` reply path cannot be observed. Next step is to find out why Folia skips the powered
+block (region/redstone context, or a Folia 26.3 issue) and re-run this table.
 
 ### Client-version note for future runs
 
 Bridged client versions `1.21.9`, `1.21.4` and `26.1` are kicked within ~1 s with
-`multiplayer.disconnect.invalid_player_movement`, while `1.20.6`, `1.19.4`, `1.16.5` hold a session and can run commands.
-Use `1.20.6` (newest working) for headless acceptance runs. Console-issued `execute if block …` throws on Folia
-(`getCurrentWorldData()` NPE, global region) — run block checks from the player instead.
+`multiplayer.disconnect.invalid_player_movement`. `1.20.6` worked for a while but later crashed the client on join with a
+`PartialReadError` (banner-pattern registry translation), so **`1.19.4` is the reliable choice** for these runs.
+Console-issued `execute if block …` throws on Folia (`getCurrentWorldData()` NPE, global region) — run block checks from the
+player instead.
 
 For manual or GUI-driven completion of the remaining item, follow the [interactive acceptance handoff](folia-interactive-acceptance-handoff.md).
