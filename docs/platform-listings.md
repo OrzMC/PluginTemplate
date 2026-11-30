@@ -22,7 +22,8 @@
 | 服务端 | Paper 26.3 / Folia 26.3（`folia-supported: true`，同 JAR 双端验收通过） |
 | 发布渠道 | Hangar `Release`；标签只接受稳定语义版本 `vX.Y.Z` |
 | 平台版本 | `PAPER` 26.3；Modrinth loaders `paper` + `folia`，game version `26.3` |
-| 只能网页改 | Hangar：名称、一句话简介、分类、关键词、链接；Modrinth：名称、slug、图标、画廊、审核状态 |
+| 图标 | `assets/branding/icon.png`（1254 × 1254，单一高分辨率资产；维护规则见 [`assets/branding/README.md`](../assets/branding/README.md)） |
+| 只能网页改 | Hangar：名称、一句话简介、分类、关键词、链接、图标；Modrinth：名称、slug、图标、画廊、审核状态 |
 
 Hangar 的项目信息没有可用 API（`PATCH/PUT /api/v1/projects/{slug}` 均为 405），Modrinth 的项目字段需要
 `WRITE_PROJECT` 且一句话简介字段名是 `description`（`summary` 会被静默忽略）。

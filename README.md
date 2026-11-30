@@ -1,5 +1,9 @@
 # OrzMC PluginTemplate
 
+<p align="center">
+  <img src="assets/branding/icon.png" alt="PluginTemplate project icon" width="160">
+</p>
+
 Reusable Agent-friendly Paper plugin template.
 
 - Java 25, Gradle Kotlin DSL
