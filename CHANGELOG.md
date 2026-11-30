@@ -9,6 +9,31 @@
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-30
+
+发版流程补全：现在每次发版都会把"这一版改了什么"和"项目是什么"同时推到三个平台。
+
+### 新增
+
+- **发版自动带版本说明**：`CHANGELOG.md` 的版本小节由 `scripts/release_notes.py` 提取，写入 GitHub Release 正文、
+  Hangar 版本 changelog 与 Modrinth 版本 changelog；小节缺失或为空时**发版直接失败**，不会再出现"没有说明的版本"。
+- **发版时刷新并校验项目概览页**：Hangar 主页与 Modrinth 项目描述/正文在打 tag 时从
+  `docs/platform-listings.md` 同步，写完立刻复读两平台；仍与文档不一致即视为发版失败（此前是 `continue-on-error`）。
+
+### 修复
+
+- 从本模板生成的项目自带冒烟脚本会把模板命令 `template` 写死，导致新项目自身 smoke 超时；现在读取项目的实际命令
+  （`project-info.json`）。
+- 只设置 `JAVA_HOME` 时 `scripts/inspect-jar.sh` 找不到 `jar`；现在优先使用 `$JAVA_HOME/bin/jar`。
+- `tests/test_init_project.py` 的升级一致性用例以本仓库当 source，开发者有未提交改动时该用例必红；改为复制
+  `git ls-files` 到临时 Git 仓库，测试不再依赖工作区状态。
+- README 的构建段补上 Python 测试命令，`AGENTS.md` 的构建命令补 `--no-daemon`，与文档保持一致。
+
+### 升级须知
+
+- 无配置或数据变更，直接用新 JAR 替换旧 JAR 即可（Paper 26.3 / Folia 26.3 通用）。
+- 用本模板生成过的项目，可用模板升级规划（只读）查看 `scripts/`、`tests/` 与文档的差异，按报告决定是否合入。
+
 ## [1.0.0] - 2026-11-30
 
 首个正式版本：同一份 JAR 支持 Paper 26.3 与 Folia 26.3，并打通三平台发版。
@@ -43,6 +68,7 @@
 
 验收版（pre-release 性质的第一个 tag）：验证 tag → 三平台发布链路，包含 Folia 支持声明与市场页面/图标同步。
 
-[Unreleased]: https://github.com/OrzMC/PluginTemplate/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/OrzMC/PluginTemplate/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/OrzMC/PluginTemplate/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/OrzMC/PluginTemplate/compare/v0.0.1...v1.0.0
 [0.0.1]: https://github.com/OrzMC/PluginTemplate/releases/tag/v0.0.1
