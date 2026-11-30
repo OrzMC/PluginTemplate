@@ -95,9 +95,10 @@ rediscovering the pitfalls.
    a FIFO (`mkfifo console_in; java … < console_in > console.log 2>&1 &`).
 2. Install `ViaVersion` + `ViaBackwards` into `plugins/` (both publish `folia` builds on Modrinth) so an older protocol can
    bridge up to 26.3.
-3. `npm i mineflayer` and connect with **protocol 1.20.6** (`version: '1.20.6'`, `auth: 'offline'`), then `op <name>` from
+3. `npm i mineflayer` and connect with **protocol 1.19.4** (`version: '1.19.4'`, `auth: 'offline'`), then `op <name>` from
    the console. Bridged `1.21.9` / `1.21.4` / `26.1` clients are kicked with `multiplayer.disconnect.invalid_player_movement`
-   within a second; `1.20.6` / `1.19.4` / `1.16.5` hold a session.
+   within a second, and `1.20.6` eventually crashed on join with a `PartialReadError` (banner-pattern registry translation);
+   `1.19.4` (and `1.16.5`) held sessions reliably.
 4. Send `/template reload` from the bot, capture `message` events, `tp <name> 512 100 0` from the console, repeat, then scan
    the log for wrong-thread/region-violation patterns.
 
@@ -105,9 +106,22 @@ For block-state checks use the **player**, not the console: console `execute if 
 (`Level.getCurrentWorldData()` NPE, global region). `execute if block` from the player works and was used to confirm
 `piston[extended=true]`, `redstone_lamp[lit=true]` and the presence of the command-block chain.
 
-**Command block remains blocked on 26.3**: there is no `/data` command to read `LastOutput`, `setblock … {…}` block-entity
-NBT is not applied (a chest placed with `Items:[…]` reads as empty), and the serverbound `update_command_block` packet from
-the bridged client has no effect. Completing this item needs a real 26.3 client that edits the block through its GUI.
+## Command block: headless programming works, Folia execution does not
+
+Forget the "needs a real client" conclusion — the bridged client can do it:
+
+- **Read** block-entity data with the `query_block_nbt` packet (`bot._client.write('query_block_nbt', {transactionId, location})`,
+  answer arrives as `nbt_query_response`). This replaces the removed `/data` command.
+- **Write** the command with `bot.setCommandBlock(new Vec3(x, y, z), 'template reload', { mode: 2, trackOutput: true })`
+  (`mode`: 0 = sequence, 1 = auto, 2 = redstone; the position must be a `vec3` instance). Read the NBT back to confirm
+  `Command` was stored.
+- `setblock … {…}` block-entity NBT is *not* applied on 26.3, so commands cannot program the block; the packet can.
+
+What blocks the acceptance now is Folia itself: with `Command` set and `powered=1`, the block reports `SuccessCount=0` and
+never runs on Folia 26.3 build 29, while the identical fixture on Paper 26.3 build 263 runs it (`SuccessCount=1`, output in
+the console). Redstone works in the same chunk on Folia (`piston[extended=true]`). Next steps: power it from a player action
+instead of a console `setblock` (the bot's block placement was rejected with `Server did not answer the placement`), and if
+that still fails, treat it as a Folia 26.3 command-block issue and record it upstream.
 
 ## Evidence template
 
