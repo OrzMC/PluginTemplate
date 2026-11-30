@@ -62,12 +62,13 @@ Template upgrades for generated projects are PR-only and never merge automatical
 
 | 平台 | 字段 | API | 需要的凭据 scope |
 |---|---|---|---|
-| Hangar | 项目主页（Main Page） | `PATCH /api/v1/pages/editmain/{slug}` | `HANGAR_API_TOKEN` 需 **`edit_page`** |
+| Hangar | 项目主页（Main Page） | 先 `POST /api/v1/authenticate?apiKey=…` 换 JWT，再 `PATCH /api/v1/pages/editmain/{slug}`（`Authorization: Bearer <jwt>`） | `HANGAR_API_TOKEN` 需 **`edit_page`** |
 | Modrinth | `description`（一句话简介）+ `body`（长描述） | `PATCH /v2/project/{id}` | `MODRINTH_TOKEN` 需 **`WRITE_PROJECT`** |
 
 - 触发方式一：`release.yml` 在 tag 发布成功后执行 `--apply`，并设 `continue-on-error: true`（平台抖动不会让发版失败）。
 - 触发方式二：手工工作流 **Marketplace pages**（`gh workflow run marketplace-pages.yml`，默认 dry-run；`-f apply=true` 才写入）。
 - 本地等价命令：`python3 scripts/sync_platform_pages.py`（dry-run）/ `--apply`（写入）。
 - 幂等：内容一致时不做任何写操作；Modrinth 项目在审核中（匿名读 404）时，`--apply` 仍会尝试写入，dry-run 只报 `unavailable`。
+- **Hangar 鉴权要点**：API key 不能直接当 bearer 用（带错头连公开路由都会 401），必须先 `POST /api/v1/authenticate?apiKey=<key>` 换取短期 JWT，再用 `Authorization: Bearer <jwt>` 调用页面接口（与 `OrzMC/RealTime` 的 `scripts/hangar-page.sh` 一致）。
 
 > 其余字段（名称/分类/关键词/许可/链接/slug 等）只能网页改，由维护者维护；`scripts/platform_audit.py` 负责证明"现在是什么"。

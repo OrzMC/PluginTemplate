@@ -85,8 +85,12 @@ class HangarSyncTests(unittest.TestCase):
 
     def test_apply_patches_the_page(self):
         seen = {}
+        calls = []
 
         def request_json(method, url, token, payload):
+            calls.append((method, url))
+            if "/authenticate" in url:
+                return 200, {"token": "jwt-123"}
             seen.update({"method": method, "url": url, "token": token, "payload": payload})
             return 200, None
 
@@ -97,8 +101,9 @@ class HangarSyncTests(unittest.TestCase):
         self.assertEqual(result["action"], "updated")
         self.assertEqual(seen["method"], "PATCH")
         self.assertTrue(seen["url"].endswith("/pages/editmain/PluginTemplate"))
-        self.assertEqual(seen["token"], "HangarAuth secret")
+        self.assertEqual(seen["token"], "Bearer jwt-123")
         self.assertEqual(seen["payload"]["content"], LONG_PAGE)
+        self.assertTrue(any("apiKey=secret" in url for _method, url in calls))
 
     def test_read_does_not_send_the_api_key(self):
         seen = {}
@@ -112,6 +117,14 @@ class HangarSyncTests(unittest.TestCase):
             get_text=get_text, request_json=lambda *a: (200, None),
         )
         self.assertIsNone(seen["token"])
+
+    def test_failed_key_exchange_is_reported(self):
+        with self.assertRaises(RuntimeError) as ctx:
+            sync_hangar(
+                "PluginTemplate", CONTENT, "secret", apply=True,
+                get_text=lambda url, token=None: "old", request_json=lambda *a: (401, None),
+            )
+        self.assertIn("edit_page", str(ctx.exception))
 
     def test_apply_without_token_is_an_error(self):
         with self.assertRaises(RuntimeError):
