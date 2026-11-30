@@ -31,6 +31,10 @@ Known limitations recorded during this run (P5.4d follow-up):
   a symlink rejection. The plan now rejects a symlinked manifest explicitly (#40).
 - CodeQL `Analyze Java` cannot run on the disposable private repository ("Advanced Security must be
   enabled"); that check is environment-blocked there, and does pass in `OrzMC/PluginTemplate`.
+- **D10** — `scripts/smoke-paper.py` sent the literal `template` command, so a generated project (whose
+  root command comes from `--command-name`) timed out in its own smoke run. Found by the M3 fresh-clone
+  acceptance; the script now resolves the command and startup message from `project-info.json` and only
+  falls back to the template defaults in the template repository itself.
 - The Gradle `version` property is intentionally not baked in: release builds pass `-Pversion=<x.y.z>`.
 
 ## Goal and safety boundary

@@ -19,6 +19,9 @@ from pathlib import Path
 from typing import Any
 
 PROJECT = os.environ.get("PLUGIN_TEMPLATE_SERVER_PROJECT", "paper")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+TEMPLATE_COMMAND = "template"
+TEMPLATE_RUNNING_MESSAGE = "OrzMC PluginTemplate is running."
 USER_AGENT = "OrzMC-PluginTemplate-CI/1.0.0 (https://github.com/OrzMC/PluginTemplate)"
 DEFAULT_VERSION = "26.3"
 DEFAULT_BUILD: int | None = 263 if PROJECT == "paper" else None
@@ -29,6 +32,32 @@ def request_json(url: str) -> Any:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.loads(response.read().decode("utf-8"))
+
+
+def resolve_identity(root: Path | None = None) -> tuple[str, str]:
+    """Return the root command and startup message this checkout runs.
+
+    Generated projects carry ``project-info.json``, so their command came from
+    ``--command-name`` at initialization time; the template repository itself has
+    no such file and keeps the template defaults. Without this lookup a generated
+    project's smoke test sent the literal ``template`` command, which the renamed
+    plugin does not register (found by the M3 fresh-clone acceptance).
+    """
+    if root is None:
+        root = REPO_ROOT
+    defaults = (TEMPLATE_COMMAND, TEMPLATE_RUNNING_MESSAGE)
+    info_path = root / "project-info.json"
+    if not info_path.is_file():
+        return defaults
+    try:
+        info = json.loads(info_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return defaults
+    if not isinstance(info, dict):
+        return defaults
+    command = str(info.get("command_name") or defaults[0])
+    title = str(info.get("project_title") or "")
+    return command, f"{title} is running." if title else defaults[1]
 
 
 def sha256_file(path: Path) -> str:
@@ -293,13 +322,12 @@ def run_smoke(args: argparse.Namespace) -> dict[str, Any]:
                 raise RuntimeError("Paper started, but PluginTemplate startup markers were not found")
             report["checks"]["plugin_enabled"] = True
 
-            send_command(
-                process, log_path, "template", "OrzMC PluginTemplate is running.", timeout=30
-            )
-            report["checks"]["template_command"] = True
+            command, running_message = resolve_identity()
+            send_command(process, log_path, command, running_message, timeout=30)
+            report["checks"]["root_command"] = True
 
             send_command(
-                process, log_path, "template reload", "Configuration reloaded.", timeout=30
+                process, log_path, f"{command} reload", "Configuration reloaded.", timeout=30
             )
             report["checks"]["config_reload"] = True
 
