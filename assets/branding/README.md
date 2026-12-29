@@ -1,28 +1,14 @@
 # PluginTemplate Branding Assets
 
-## Project icon
+## GitHub repository icon
 
-- `icon.png`: 1254 × 1254, the single canonical artwork at full resolution. Chunks: `IHDR`, `IDAT`, `IEND`.
-- The supplied file's content-provenance chunk (`caBX` / Content Credentials, including the `trainedAlgorithmicMedia` marker) was removed; **the pixel data was not modified**. This is metadata cleanup only: it does not remove a badge or watermark drawn into the image pixels.
-- Visual concept: four isometric plugin blocks (three blue, one gold) converging on a pale hexagonal connector — a
-  reusable plugin core that adapts to each platform.
-- **No derived sizes are committed.** Platforms that want a smaller raster can resize this file on upload; keeping one
-  high-resolution asset avoids redundant copies drifting apart.
-- **There is no vector master.** The repository has no hand-authored SVG for this artwork, so the raster is the source of
-  truth. If a vector version is authored later it becomes the canonical source and `icon.png` becomes its export — the
-  same rule as `OrzMC/RealTime`'s `assets/branding` folder.
+- `icon.svg`: editable original vector mark, designed with AI assistance for PluginTemplate's GitHub repository. The blue shape represents the reusable template, its open corner and separate gold square represent an independently pluggable module, and the white code brackets represent software development.
+- `icon.png`: 512 × 512 transparent PNG exported from the SVG for README display. It is 9,736 bytes, compared with the prior 1,265,170-byte raster (99.23% smaller). There are no additional raster sizes.
+- The mark uses flat colors and simple geometry; no text, gradients, decorative watermark or visible generation badge. The SVG description and PNG description accurately record AI-assisted provenance and the GitHub-only scope.
+- Render the SVG at 512 × 512 using Inkscape, then encode the unchanged RGBA pixels with lossless PNG optimization, retaining the description. The exported image was checked on light/dark backgrounds at 160, 64, 32 and 16 px; dimensions, transparent margins and lossless pixel equality were verified.
 
-## Visual verification status
+## Scope and maintenance
 
-- The repository history confirms metadata removal, but does not establish that the artwork was visually inspected after that change.
-- Therefore, do not claim that the artwork is free of visible AI badges, watermarks, or attribution overlays until the actual PNG has been opened and visually checked at full resolution.
-- Removing metadata does not change the artwork's origin or make AI-generated artwork eligible under a platform's non-AI-artwork rules.
-
-## Maintenance rules
-
-1. `icon.png` is the single source of truth. Do not add derived copies (no `-512`, no `-master`) to this directory.
-2. When the artwork is replaced, strip provenance metadata (`caBX`, `eXIf`, `tEXt`, `iTXt`, `zTXt`) before committing.
-   Generation badges and content-credential manifests must not be committed.
-3. Platform icons are uploaded by a maintainer through the web UI — Hangar and Modrinth expose no icon API. Upload this
-   file; the canonical expectations live in [`../../docs/platform-listings.md`](../../docs/platform-listings.md).
-4. Keep the artwork free of generation badges, watermarks and attribution overlays. Verify the actual pixels before recording this requirement as satisfied.
+1. The repository icon is **for GitHub repository branding only**, not a marketplace submission asset. Do not upload it to Modrinth, Hangar or any other publishing platform as part of this work.
+2. Preserve the SVG, PNG and their provenance. Do not remove or falsify disclosures or content credentials to circumvent marketplace review. The previous AI-generated raster is replaced rather than edited to disguise its origin.
+3. Marketplace avatars are separately maintained by the project owner using verified, properly licensed artwork eligible under the platform's applicable policy. See [platform listings](../../docs/platform-listings.md) and [Modrinth content rules](https://modrinth.com/legal/rules/). No marketplace artwork, review status or project disclosures are changed by this repository update.

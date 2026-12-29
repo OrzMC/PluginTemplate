@@ -125,7 +125,7 @@ def audit_hangar(slug: str, expected: dict[str, str], fetch=fetch_json, fetch_pa
         failures.append(f"hangar platforms are {platforms}, expected PAPER")
     avatar = project.get("avatarUrl") or ""
     if not avatar:
-        failures.append("hangar project icon is missing (Settings -> Icon); upload assets/branding/icon.png")
+        failures.append("hangar project icon is missing (Settings -> Icon); upload a separately verified, platform-eligible icon")
     else:
         notes.append(f"hangar icon: {avatar}")
 
@@ -203,7 +203,7 @@ def audit_modrinth(project_id: str, expected: dict[str, str], fetch=fetch_json) 
         failures.append(f"modrinth issues link is {issues!r}, expected {expected['问题追踪']!r}")
     icon = project.get("icon_url") or ""
     if not icon:
-        failures.append("modrinth project icon is missing; upload assets/branding/icon.png in the project settings")
+        failures.append("modrinth project icon is missing; upload a separately verified, platform-eligible icon in the project settings")
     else:
         notes.append(f"modrinth icon: {icon}")
     if not failures:
