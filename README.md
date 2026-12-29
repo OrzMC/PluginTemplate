@@ -4,6 +4,8 @@
   <img src="assets/branding/icon.png" alt="PluginTemplate project icon" width="160">
 </p>
 
+<p align="center"><sub>Icon: <a href="https://github.com/twbs/icons/blob/v1.0.0/icons/file-earmark-code-fill.svg">Bootstrap Icons</a> (MIT; <a href="assets/branding/README.md">asset provenance</a>).</sub></p>
+
 Reusable Agent-friendly Paper plugin template.
 
 - Java 25, Gradle Kotlin DSL

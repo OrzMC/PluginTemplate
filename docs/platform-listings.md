@@ -23,7 +23,7 @@
 | 发布渠道 | Hangar `Release`；标签只接受稳定语义版本 `vX.Y.Z` |
 | 平台版本 | `PAPER` 26.3；Modrinth loaders `paper` + `folia`，game version `26.3` |
 | 版本 changelog | 来源是仓库 [`CHANGELOG.md`](../CHANGELOG.md) 的对应版本小节：发版时 `scripts/release_notes.py` 提取后交给两个发布器（Hangar 版本 `changelog`、Minotaur 版本 `changelog`），并作为 GitHub Release 正文；缺小节即发版失败。已发布版本可用 `scripts/sync_version_changelog.py --version <x.y.z> --apply` 回填（Hangar 无版本编辑 API，脚本会打印待粘贴文本） |
-| 图标 | `assets/branding/icon.png`（1254 × 1254，单一高分辨率资产；维护规则见 [`assets/branding/README.md`](../assets/branding/README.md)）；平台侧由网页上传，`platform_audit.py` 校验图标是否存在 |
+| 图标 | `assets/branding/icon.png`（512 × 512，透明 PNG，源自 Bootstrap Icons v1.0.0（MIT）；维护规则见 [`assets/branding/README.md`](../assets/branding/README.md)）；平台侧由网页上传，`platform_audit.py` 校验图标是否存在 |
 | 只能网页改 | Hangar：名称、一句话简介、分类、关键词、链接、图标；Modrinth：名称、slug、图标、画廊、审核状态 |
 
 Hangar 的项目信息没有可用 API（`PATCH/PUT /api/v1/projects/{slug}` 均为 405），Modrinth 的项目字段需要
@@ -81,4 +81,9 @@ Template upgrades for generated projects are PR-only and never merge automatical
 
 - GitHub Release `v1.0.1` 已发布；发布工作流从 `CHANGELOG.md` 提取版本说明，并在发布时同步、复核项目概览页。
 - Hangar 图标已确认生效；Modrinth 项目此前处于审核状态，公开页面和图标仍需在审核通过后复核。
-- `assets/branding/icon.png` 的元数据清理已记录，但像素未修改；是否存在可见生成标识尚未完成视觉验收，详见 [品牌资产说明](../assets/branding/README.md)。
+- 历史图标的元数据清理不代表来源改变；该图标已在仓库中被新的授权素材替代。平台图标实际状态需单独核验。
+
+## 图标更新（2026-12-30）
+
+- 仓库图标替换为 2020 年发布的 Bootstrap Icons v1.0.0 `file-earmark-code-fill`，保持上游矢量几何不变，按常规渲染导出透明 PNG。保留原始 SVG 和 MIT 许可，详情见 [品牌资产说明](../assets/branding/README.md)。
+- 新 PNG 为 512 × 512、7,116 字节，供维护者核对及网页上传。Hangar / Modrinth 的图标更新、审核和项目级 AI 披露状态均未被本次仓库修改改变。

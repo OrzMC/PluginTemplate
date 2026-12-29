@@ -1,28 +1,16 @@
 # PluginTemplate Branding Assets
 
-## Project icon
+## Current project icon
 
-- `icon.png`: 1254 × 1254, the single canonical artwork at full resolution. Chunks: `IHDR`, `IDAT`, `IEND`.
-- The supplied file's content-provenance chunk (`caBX` / Content Credentials, including the `trainedAlgorithmicMedia` marker) was removed; **the pixel data was not modified**. This is metadata cleanup only: it does not remove a badge or watermark drawn into the image pixels.
-- Visual concept: four isometric plugin blocks (three blue, one gold) converging on a pale hexagonal connector — a
-  reusable plugin core that adapts to each platform.
-- **No derived sizes are committed.** Platforms that want a smaller raster can resize this file on upload; keeping one
-  high-resolution asset avoids redundant copies drifting apart.
-- **There is no vector master.** The repository has no hand-authored SVG for this artwork, so the raster is the source of
-  truth. If a vector version is authored later it becomes the canonical source and `icon.png` becomes its export — the
-  same rule as `OrzMC/RealTime`'s `assets/branding` folder.
+- `icon.svg`: unmodified [Bootstrap Icons v1.0.0 file-earmark-code-fill](https://github.com/twbs/icons/blob/v1.0.0/icons/file-earmark-code-fill.svg), released [August 28, 2020](https://github.com/twbs/icons/releases/tag/v1.0.0). The folded source document and code brackets represent a reusable plugin development template.
+- `icon.png`: the canonical 512 × 512 transparent PNG for GitHub and marketplace uploads; 7,116 bytes (the previous 1,265,170-byte raster is superseded). No alternate raster sizes are committed.
+- The third-party artwork is licensed under MIT, Copyright (c) 2019 The Bootstrap Authors. The exact upstream notice is included in [LICENSE-Bootstrap-Icons.txt](LICENSE-Bootstrap-Icons.txt). This is a licensed existing icon, not a custom exclusive project logo.
+- Export: the original vector geometry is unchanged. Resolve `currentColor` to Bootstrap primary blue (`#0d6efd`), use an explicit 16 × 16 viewport for rendering, rasterize at 416 × 416 with Inkscape, center on a 512 × 512 transparent RGBA canvas, and save using lossless PNG compression. Only conventional rendering and compression were used; no generative image model was used to produce or edit this artwork.
+- Verified visually on light/dark backgrounds at 160, 64, 32 and 16 px. The exported PNG has no embedded artwork badge; the source and license remain explicit here. PNG decoding, dimensions, alpha bounds and pixel equality before/after lossless encoding were checked.
 
-## Visual verification status
+## Maintenance and marketplace policy
 
-- The repository history confirms metadata removal, but does not establish that the artwork was visually inspected after that change.
-- Therefore, do not claim that the artwork is free of visible AI badges, watermarks, or attribution overlays until the actual PNG has been opened and visually checked at full resolution.
-- Removing metadata does not change the artwork's origin or make AI-generated artwork eligible under a platform's non-AI-artwork rules.
-
-## Maintenance rules
-
-1. `icon.png` is the single source of truth. Do not add derived copies (no `-512`, no `-master`) to this directory.
-2. When the artwork is replaced, strip provenance metadata (`caBX`, `eXIf`, `tEXt`, `iTXt`, `zTXt`) before committing.
-   Generation badges and content-credential manifests must not be committed.
-3. Platform icons are uploaded by a maintainer through the web UI — Hangar and Modrinth expose no icon API. Upload this
-   file; the canonical expectations live in [`../../docs/platform-listings.md`](../../docs/platform-listings.md).
-4. Keep the artwork free of generation badges, watermarks and attribution overlays. Verify the actual pixels before recording this requirement as satisfied.
+1. Preserve the source and license notice when distributing these assets; other artwork must carry its own verified provenance and compatible license.
+2. Do not remove or falsify content provenance to circumvent marketplace review. A previous AI-generated raster was replaced outright; deleting metadata from that raster would not have changed its origin.
+3. Refer to [Modrinth's content rules](https://modrinth.com/legal/rules/) and [AI disclosure guidance](https://support.modrinth.com/en/articles/16551575-disclosure-and-usage-of-ai). A repository change does not prove marketplace approval, and project-level AI disclosures must be accurate independently of the icon.
+4. Platform icons are updated by a maintainer through the web UI; upload only the approved PNG with appropriate attribution. The existing README URL stays unchanged and [platform-listings.md](../../docs/platform-listings.md) documents the target listing state. No external listing was changed as part of this repository update.
