@@ -1,8 +1,10 @@
 # OrzMC PluginTemplate
 
 <p align="center">
-  <img src="assets/branding/icon.png" alt="PluginTemplate project icon" width="160">
+  <img src="assets/branding/icon.png" alt="PluginTemplate GitHub repository icon" width="160">
 </p>
+
+<p align="center"><sub><a href="assets/branding/README.md">Repository icon and provenance</a></sub></p>
 
 Reusable Agent-friendly Paper plugin template.
 

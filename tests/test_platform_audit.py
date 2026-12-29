@@ -141,6 +141,8 @@ class HangarAuditTests(unittest.TestCase):
             "PluginTemplate", EXPECTED, fetch=fetch, fetch_page=lambda url: "x" * 300
         )
         self.assertTrue(any("icon is missing" in failure for failure in failures))
+        self.assertTrue(any("platform-eligible icon" in failure for failure in failures))
+        self.assertFalse(any("assets/branding/icon.png" in failure for failure in failures))
 
     def test_missing_project_is_reported(self):
         failures, _ = audit_hangar("Nope", EXPECTED, fetch=fake_fetch({}), fetch_page=lambda url: "")
@@ -181,6 +183,8 @@ class ModrinthAuditTests(unittest.TestCase):
         }
         failures, _ = audit_modrinth("khS9imv8", EXPECTED, fetch=fake_fetch({"project/khS9imv8": (200, project)}))
         self.assertTrue(any("icon is missing" in failure for failure in failures))
+        self.assertTrue(any("platform-eligible icon" in failure for failure in failures))
+        self.assertFalse(any("assets/branding/icon.png" in failure for failure in failures))
 
     def test_drift_is_reported(self):
         project = {
